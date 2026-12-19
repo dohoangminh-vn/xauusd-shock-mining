@@ -1,0 +1,96 @@
+{
+  "n_raw_features": 23,
+  "n_selected_features": 21,
+  "selected_features": [
+    "range_atr_14",
+    "atr_14_pct",
+    "atr_ratio_4_32",
+    "rolling_std_ret_8",
+    "rolling_std_ret_32",
+    "bb_width_20",
+    "ret_zscore_32",
+    "abs_ret_zscore_32",
+    "body_ratio",
+    "wick_asymmetry",
+    "consec_dir_bars",
+    "past_efficiency_4",
+    "vol_tod_ratio",
+    "vol_zscore_32",
+    "vol_body_divergence",
+    "hour_sin",
+    "hour_cos",
+    "is_asian",
+    "is_london",
+    "is_overlap",
+    "is_ny"
+  ],
+  "selected_feature_groups": {
+    "volatility_multiscale": [
+      "range_atr_14",
+      "atr_14_pct",
+      "atr_ratio_4_32",
+      "rolling_std_ret_8",
+      "rolling_std_ret_32",
+      "bb_width_20"
+    ],
+    "price_action_momentum": [
+      "ret_zscore_32",
+      "abs_ret_zscore_32",
+      "body_ratio",
+      "wick_asymmetry",
+      "consec_dir_bars",
+      "past_efficiency_4"
+    ],
+    "tick_volume_dynamics": [
+      "vol_tod_ratio",
+      "vol_zscore_32",
+      "vol_body_divergence"
+    ],
+    "temporal_session_context": [
+      "hour_sin",
+      "hour_cos",
+      "is_asian",
+      "is_london",
+      "is_overlap",
+      "is_ny"
+    ]
+  },
+  "raw_feature_groups": {
+    "volatility_multiscale": [
+      "range_atr_14",
+      "atr_14_pct",
+      "atr_ratio_4_32",
+      "rolling_std_ret_8",
+      "rolling_std_ret_32",
+      "bb_width_20",
+      "parkinson_vol_16"
+    ],
+    "price_action_momentum": [
+      "ret_zscore_32",
+      "abs_ret_zscore_32",
+      "body_ratio",
+      "wick_asymmetry",
+      "consec_dir_bars",
+      "past_efficiency_4"
+    ],
+    "tick_volume_dynamics": [
+      "vol_ratio_32",
+      "vol_tod_ratio",
+      "vol_zscore_32",
+      "vol_body_divergence"
+    ],
+    "temporal_session_context": [
+      "hour_sin",
+      "hour_cos",
+      "is_asian",
+      "is_london",
+      "is_overlap",
+      "is_ny"
+    ]
+  },
+  "model_ready_counts": {
+    "train": 67649,
+    "val": 22702,
+    "test": 23951
+  }
+}
