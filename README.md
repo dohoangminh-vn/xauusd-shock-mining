@@ -32,7 +32,7 @@ Chi tiết đề cương đầy đủ xem tại [`project_spec.md`](project_spec
 | Hạng mục | Kết quả kiểm tra thực tế | Ghi chú kỹ thuật bắt buộc |
 | :--- | :--- | :--- |
 | **File trong archive Kaggle** | `XAU_1m_data.csv` (377.7 MB, bản cập nhật `2026-02-28`) | Archive hiện tại chỉ cung cấp khung **M1** → resample tất định **M1 → M15** (`Open=first`, `High=max`, `Low=min`, `Close=last`, `Volume=sum`, `label='left'`, `closed='left'`, không forward-fill) |
-| **Định dạng & Cột** | Dấu phân cách `,` (comma); `Date,Open,High,Low,Close,Volume` | `src/data_prep.py` tự động nhận diện dấu `,` hoặc `;` |
+| **Định dạng & Cột** | Dấu phân cách `,` (comma); `Date,Open,High,Low,Close,Volume` | `src/data/loader.py` tự động nhận diện dấu `,` hoặc `;` |
 | **Khoảng thời gian gốc** | `2004-06-11 07:18:00` → `2026-02-27 05:41:00` (**6,822,714** dòng M1) | Giá tăng từ `384.0` USD (2004) lên `5,192.8` USD (2026) → **100% đặc trưng & nhãn phải bất biến thang giá** |
 | **Chất lượng bản ghi gốc** | `0` giá trị null, `0` timestamp trùng, `0` lỗi OHLC/giá âm | Sắp xếp đơn điệu tăng chặt theo thời gian |
 | **Múi giờ máy chủ MT4** | **`Europe/Helsinki`** (EET/EEST = UTC+2 mùa đông / UTC+3 mùa hè) | Quy đổi sạch sang **`UTC`** (0 timestamp mơ hồ); giờ bảo trì ngày rơi vào `00:00–00:59` server time (mở cửa tuần lúc `23:00 UTC` mùa đông / `22:00 UTC` mùa hè) |
@@ -58,28 +58,30 @@ Lát cắt nghiên cứu gồm **5 năm gần nhất** (`2021-01-01` đến `202
 ## 3. Quy trình Khai phá & Kiến trúc hệ thống
 
 ```text
-[Stage 1: TV1] data_prep.py       -> XAU_1m_data.csv -> UTC -> Resample M15 -> Gaps & Sessions -> xauusd_clean.csv
-                                     + 01_eda_and_stats.ipynb (Fat-tails, ACF, Session Heatmap, Mann-Whitney U + FDR)
+[Stage 1: TV1] python -m src.pipeline data          src/data/      XAU_1m_data.csv -> UTC -> M15 -> gap/phiên/split -> xauusd_clean.csv
+               notebooks/01_eda_and_stats.ipynb     src/eda/       E01–E04: đuôi dày, ACF, heatmap phiên, Mann–Whitney + Cliff's δ + BH-FDR
        │
        ▼
-[Stage 2: TV2] labeling.py        -> Anti-tautology Forward-Window Sustained Shock [t+1, t+H] -> xauusd_labeled.csv
-               unsupervised.py    -> Shock Morphology Clustering (K-Means / HC) & Level 1 Anomaly (IForest, LOF)
+[Stage 2: TV2] python -m src.pipeline label         src/labeling/  ATR nhân quả -> M_{t,H}, E_{t,H} -> τ fit trên Train -> y_shock + sự kiện
+               python -m src.pipeline unsupervised  src/unsupervised/  E05–E08: độ nhạy nhãn, phân cụm hình thái, Cấp 1 (IForest/LOF)
        │
        ▼
-[Stage 3: TV3] features.py        -> 4 nhóm đặc trưng nhân quả (16–20 biến), Feature Selection (Train) & Level 0 Rule
-                                     -> features.csv
+[Stage 3: TV3] python -m src.pipeline features      src/features/  19 đặc trưng / 4 nhóm (registry) -> Spearman/VIF/MI (Train) -> Cấp 0 Rule
        │
        ▼
-[Stage 4: TV4] models.py          -> Lộ trình Cấp 0 -> Cấp 4 (Rule, Unsupervised, DT/LR, RF/LightGBM + Imbalance
-               evaluate.py           + Calibration/F2 Threshold + Event Post-Processing)
-                                     + Expanding-Window CV, Ablation, Slice, SHAP & Error Analysis -> results/
+[Stage 4: TV4] python -m src.pipeline models        src/models/    LADDER Cấp 0–4 × Expanding-Window CV (fit -> tune -> evaluate, embargo)
+               python -m src.pipeline final-test    src/evaluation/  E11–E19: mất cân bằng, calibration, hậu xử lý, Test 1 lần, Ablation, Slice, SHAP, lỗi
 ```
 
-### Nguyên tắc bắt buộc
-- **Chống nhãn tự chứng minh (*Anti-Tautology*):** Nhãn $y_t \in \{0, 1\}$ tại thời điểm đóng nến $t$ được xác định hoàn toàn từ cửa sổ tương lai $[t+1, t+H]$ (cường độ dịch chuyển chuẩn hóa $M_{t, H} \ge \tau_M$ **và** hiệu quả định hướng $E_{t, H} \ge \tau_E$).
-- **Đặc trưng nhân quả 100%:** Mọi đặc trưng tại nến $t$ chỉ sử dụng thông tin $\le t$.
-- **Không dùng `Accuracy` làm chỉ số chính:** Đánh giá đồng thời 2 cấp độ — **Candle-level** (`PR-AUC`, `F2`, `Recall`, `Precision`, `Brier Score`) và **Event-level** (`Event Recall`, `False Alarms / Week`, `Detection Lead Time`).
-- **Tái lập tuyệt đối:** Seed cố định (`RANDOM_SEED = 42` trong `src/config.py`), mọi bảng và biểu đồ sinh tự động từ `results/metrics/`.
+Chi tiết khung code: [`docs/architecture.md`](docs/architecture.md) · Định dạng dữ liệu giữa các bước: [`docs/data_contracts.md`](docs/data_contracts.md) · 19 thí nghiệm & quy tắc quyết định: [`docs/experiment_protocol.md`](docs/experiment_protocol.md).
+
+### Nguyên tắc bắt buộc (được code cưỡng chế, không chỉ ghi chú)
+- **Chống nhãn tự chứng minh (*Anti-Tautology*):** $y_t$ xác định hoàn toàn từ cửa sổ tương lai $[t+1, t+H]$ ($M_{t,H} \ge \tau_M$ **và** $E_{t,H} \ge \tau_E$); chỉ `src/labeling/forward.py` được nhìn tương lai.
+- **Đặc trưng nhân quả 100%:** mỗi builder phải qua `assert_causal` (nhiễu dữ liệu sau $t$ không đổi đặc trưng tại $t$) và test bất biến thang giá.
+- **Khóa tập Test:** `split_mask(df, "test")` ném lỗi khi `TEST_UNLOCKED = False`; `final-test` từ chối chạy lần hai.
+- **Fit → Tune → Evaluate:** calibration, ngưỡng $\theta^*$ và cooldown chọn trên lát *tune* riêng, không bao giờ trên lát đánh giá; embargo 8 nến giữa train và đánh giá.
+- **Không dùng `Accuracy`:** đánh giá đồng thời **Candle-level** (`PR-AUC`, `F2`, `Recall`, `Precision`, `Brier`) và **Event-level** (`Event Recall`, `False Alarms / Week`, `Detection Lead Time`).
+- **Tái lập tuyệt đối:** seed cố định (`RANDOM_SEED = 42`), mỗi stage ghi `results/runs/<stage>.json` (git revision, tham số, phiên bản thư viện).
 
 ---
 
@@ -88,46 +90,60 @@ Lát cắt nghiên cứu gồm **5 năm gần nhất** (`2021-01-01` đến `202
 ```text
 xauusd-shock-mining/
 ├── data/
-│   ├── raw/                             # File gốc Kaggle (bị .gitignore; tải bằng scripts/download_data.py)
-│   └── processed/                       # xauusd_clean.csv, xauusd_labeled.csv, features.csv (.gitignore)
+│   ├── raw/                     # File gốc Kaggle (.gitignore; tải bằng scripts/download_data.py)
+│   ├── interim/                 # Ngưỡng nhãn, đặc trưng đã chọn, cụm sự kiện, điểm bất thường (.gitignore)
+│   └── processed/               # xauusd_clean.csv, xauusd_labeled.csv, shock_events.csv, features.csv (.gitignore)
 ├── docs/
-│   ├── research_log.md                  # Nhật ký nghiên cứu, quyết định công thức & log kiểm toán mỗi ngày
-│   └── task_assignment.md               # Bảng phân công chi tiết 4 thành viên, hợp đồng dữ liệu & lịch 10 ngày
+│   ├── architecture.md          # Bản đồ module, luồng dữ liệu, giao thức fit/tune/evaluate, quy ước code & test
+│   ├── data_contracts.md        # Cột/dtype/bất biến của từng file + registry file kết quả
+│   ├── experiment_protocol.md   # 19 thí nghiệm E01–E19, quy tắc chọn, điều kiện mở khóa Test, định nghĩa metric
+│   ├── task_assignment.md       # Phân công + checklist cấp hàm cho từng thành viên + lịch 10 ngày
+│   ├── report_outline.md        # Dàn ý báo cáo gắn với thí nghiệm/hình + câu hỏi hỏi vặn chéo
+│   └── research_log.md          # Nhật ký quyết định & kết quả theo ngày
 ├── notebooks/
-│   ├── 01_eda_and_stats.ipynb           # [TV1] EDA, đuôi dày, ACF, heatmap theo phiên & kiểm định thống kê
-│   ├── 02_unsupervised_mining.ipynb     # [TV2] Độ nhạy nhãn, phân cụm hình thái shock & Isolation Forest / LOF
-│   └── 03_explainability_and_errors.ipynb # [TV4] Tổng hợp Cấp 0–4, Ablation, Slice, SHAP & Error Analysis
+│   ├── 01_eda_and_stats.ipynb             # [TV1] E01–E04
+│   ├── 02_unsupervised_mining.ipynb       # [TV2] E05–E08
+│   ├── 02b_features_and_selection.ipynb   # [TV3] E09–E10
+│   └── 03_explainability_and_errors.ipynb # [TV4] E11–E19
 ├── results/
-│   ├── metrics/                         # Bảng kết quả thô (.csv / .json) sinh tự động từ mã nguồn
-│   └── figures/                         # Biểu đồ vector (.pdf) & xem trước (.png) dùng trực tiếp cho báo cáo
+│   ├── metrics/                 # Bảng kết quả .csv/.json (tên cố định trong config.METRIC_FILES)
+│   ├── figures/                 # Hình .pdf (báo cáo) + .png (README/slide), tên tvX_<chủ_đề>
+│   └── runs/                    # Metadata mỗi lần chạy stage
 ├── scripts/
-│   └── download_data.py                 # Tải & giải nén tự động bộ dữ liệu Kaggle vào data/raw/
+│   ├── download_data.py         # Tải & giải nén dữ liệu Kaggle
+│   └── todo_report.py           # Liệt kê hàm còn NotImplementedError theo từng TV
 ├── src/
-│   ├── config.py                        # Seed, đường dẫn, mốc chia thời gian, CV folds & tham số dùng chung
-│   ├── data_prep.py                     # [TV1] Tiền xử lý M1 -> M15, chuẩn hóa UTC, gắn cờ gap & phiên
-│   ├── labeling.py                      # [TV2] Gắn nhãn Forward-Window Shock & gom cụm sự kiện
-│   ├── unsupervised.py                  # [TV2] Phân cụm hình thái shock & Level 1 Anomaly Detection
-│   ├── features.py                      # [TV3] 4 nhóm đặc trưng nhân quả, chọn lọc đặc trưng & Level 0 Rule
-│   ├── models.py                        # [TV4] Mô hình Cấp 2–4, xử lý mất cân bằng, hiệu chỉnh & hậu xử lý
-│   └── evaluate.py                      # [TV4] Đánh giá 2 cấp độ, Expanding-Window CV, Ablation & xuất hình
-├── demo/                                # (Tùy chọn Ngày 8–10) Giao diện mini xem lại timeline cảnh báo
-├── project_spec.md                      # Đề cương gốc chi tiết của dự án
-├── requirements.txt                     # Danh sách thư viện Python chuẩn
-└── README.md                            # Tài liệu tổng quan & hướng dẫn tái lập
+│   ├── config.py                # Nguồn tham số duy nhất (split, fold, embargo, cửa sổ, lưới siêu tham số, tên file)
+│   ├── pipeline.py              # CLI: python -m src.pipeline {data|label|features|unsupervised|models|final-test|all|audit}
+│   ├── utils/                   # [chung, đã cài] splits, schemas, io, leakage, plotting, synthetic
+│   ├── data/                    # [TV1] loader, quality, resample, calendar, pipeline
+│   ├── eda/                     # [TV1] stats (đuôi dày, ACF, Cliff's δ, BH-FDR, Mann–Whitney)
+│   ├── labeling/                # [TV2] atr, forward, thresholds, events, sensitivity, pipeline
+│   ├── unsupervised/            # [TV2] morphology, clustering, anomaly, pipeline
+│   ├── features/                # [TV3] registry, volatility, price_action, volume, temporal, selection, rule_baseline, pipeline
+│   ├── models/                  # [TV4] interpretable, nonlinear, imbalance, calibration, threshold, postprocess, ladder, train
+│   └── evaluation/              # [TV4] candle, event, scoring, cv, ablation, slices, explain, error_cases, reporting, final
+├── tests/                       # test_infra.py (phải luôn xanh) + test nghiệm thu test_tv1_* … test_tv4_*
+├── demo/                        # (Tùy chọn Ngày 8–10) timeline cảnh báo
+├── Makefile                     # Lối tắt: make test / test-tv2 / todo / data / label / features / models / audit
+├── pyproject.toml               # Cấu hình pytest (markers tv1..tv4, infra) & ruff
+├── project_spec.md              # Đề cương gốc
+├── requirements.txt
+└── README.md
 ```
 
 ---
 
 ## 5. Phân công nhóm (4 thành viên)
 
-> Chi tiết nhiệm vụ từng ngày, hợp đồng đầu vào/đầu ra, quy trình Git branch và tiêu chí nghiệm thu xem tại **[`docs/task_assignment.md`](docs/task_assignment.md)**.
+> Checklist cấp hàm, test nghiệm thu, lịch 10 ngày và quy trình Git xem tại **[`docs/task_assignment.md`](docs/task_assignment.md)**.
 
 | Vai trò | MSSV | Họ và tên | Trụ cột phụ trách | Nhánh Git | File chính sở hữu |
 | :---: | :---: | :--- | :--- | :--- | :--- |
-| **TV1** *(Lead)* | `24022399` | **Đỗ Hoàng Minh** | Tiền xử lý (`M1 → M15`, UTC, gap/outage), EDA chuyên sâu & Kiểm định thống kê (`Mann–Whitney U` + Effect Size + FDR) | `feat/tv1-data-eda-stats` | `src/config.py`, `src/data_prep.py`, `notebooks/01_eda_and_stats.ipynb` |
-| **TV2** | `24022261` | **Vũ Thế Anh** | Định nghĩa & kiểm tra độ nhạy nhãn `Forward-Window Shock`, Phân cụm hình thái Shock (`K-Means` / `HC`), Mốc không giám sát Cấp 1 (`IForest`, `LOF`) | `feat/tv2-labeling-unsupervised` | `src/labeling.py`, `src/unsupervised.py`, `notebooks/02_unsupervised_mining.ipynb` |
-| **TV3** | `24022363` | **Nguyễn Tiến Ngọc Khánh** | Kỹ thuật 4 nhóm đặc trưng nhân quả đa cửa sổ (16–20 biến bất biến thang giá), Chọn lọc đặc trưng (`Spearman/VIF/MI`) & Baseline luật Cấp 0 | `feat/tv3-features-rule-baseline` | `src/features.py` |
-| **TV4** | `24022249` | **Hoàng Tuấn Anh** | Thang mô hình Cấp 2–4 (`DT`, `LR`, `RF`, `LightGBM`), đối chứng xử lý mất cân bằng + hiệu chỉnh xác suất + hậu xử lý sự kiện, `Expanding-Window CV`, `Ablation`, `SHAP` & `Error Analysis` | `feat/tv4-models-eval-xai` | `src/models.py`, `src/evaluate.py`, `notebooks/03_explainability_and_errors.ipynb`, `results/` |
+| **TV1** *(Lead)* | `24022399` | **Đỗ Hoàng Minh** | Tiền xử lý (`M1 → M15`, UTC, gap/outage), EDA chuyên sâu & Kiểm định thống kê (`Mann–Whitney U` + Effect Size + FDR) | `feat/tv1-data-eda-stats` | `src/data/`, `src/eda/`, `notebooks/01_eda_and_stats.ipynb` |
+| **TV2** | `24022261` | **Vũ Thế Anh** | Định nghĩa & kiểm tra độ nhạy nhãn `Forward-Window Shock`, Phân cụm hình thái Shock (`K-Means` / `HC`), Mốc không giám sát Cấp 1 (`IForest`, `LOF`) | `feat/tv2-labeling-unsupervised` | `src/labeling/`, `src/unsupervised/`, `notebooks/02_unsupervised_mining.ipynb` |
+| **TV3** | `24022363` | **Nguyễn Tiến Ngọc Khánh** | Kỹ thuật 4 nhóm đặc trưng nhân quả đa cửa sổ (16–20 biến bất biến thang giá), Chọn lọc đặc trưng (`Spearman/VIF/MI`) & Baseline luật Cấp 0 | `feat/tv3-features-rule-baseline` | `src/features/`, `notebooks/02b_features_and_selection.ipynb` |
+| **TV4** | `24022249` | **Hoàng Tuấn Anh** | Thang mô hình Cấp 2–4 (`DT`, `LR`, `RF`, `LightGBM`), đối chứng xử lý mất cân bằng + hiệu chỉnh xác suất + hậu xử lý sự kiện, `Expanding-Window CV`, `Ablation`, `SHAP` & `Error Analysis` | `feat/tv4-models-eval-xai` | `src/models/`, `src/evaluation/`, `notebooks/03_explainability_and_errors.ipynb` |
 
 ---
 
@@ -145,6 +161,7 @@ python -m venv .venv
 # source .venv/bin/activate
 
 pip install -r requirements.txt
+pytest -m infra          # kiểm tra hạ tầng chung: phải PASS 100%
 ```
 
 ### Bước 2: Tải dữ liệu Kaggle vào `data/raw/`
@@ -154,20 +171,34 @@ pip install -r requirements.txt
   ```
 - **Cách 2 (Thủ công):** Tải file từ [Kaggle Dataset](https://www.kaggle.com/datasets/novandraanugrah/xauusd-gold-price-historical-data-2004present) và giải nén `XAU_1m_data.csv` vào thư mục `data/raw/`.
 
-### Bước 3: Chạy tuần tự pipeline (sau khi các thành viên hoàn thiện module)
+### Bước 3: Chạy pipeline
 ```bash
-python -m src.data_prep     # TV1 -> data/processed/xauusd_clean.csv
-python -m src.labeling      # TV2 -> data/processed/xauusd_labeled.csv
-python -m src.features      # TV3 -> data/processed/features.csv
-# TV2 & TV4 chạy notebooks/02_unsupervised_mining.ipynb và notebooks/03_explainability_and_errors.ipynb
+python -m src.pipeline data           # TV1 -> data/processed/xauusd_clean.csv
+python -m src.pipeline label          # TV2 -> xauusd_labeled.csv, shock_events.csv, label_thresholds.json
+python -m src.pipeline features       # TV3 -> features.csv, selected_features.json
+python -m src.pipeline unsupervised   # TV2 -> cluster tables, anomaly_scores.csv
+python -m src.pipeline models         # TV4 -> results/metrics/cv_expanding_window_results.csv
+python -m src.pipeline audit          # quét mẫu code dễ rò rỉ tương lai
+# Ngày 7, sau kiểm toán chéo: đặt TEST_UNLOCKED = True trong src/config.py rồi
+python -m src.pipeline final-test     # chấm Test đúng 1 lần
+```
+Stage nào còn hàm chưa cài sẽ dừng với thông báo `blocked by an unimplemented function: [TVx] ...`.
+
+### Bước 4: Theo dõi tiến độ & test
+```bash
+pytest                                # infra PASS; hàm chưa cài hiện SKIPPED "TODO chưa cài đặt"
+pytest -m tv3                         # chỉ test nghiệm thu của TV3
+python scripts/todo_report.py         # danh sách hàm còn lại theo từng thành viên
+STRICT_TODO=1 pytest                  # trước Ngày 7: mọi TODO phải biến mất
 ```
 
 ---
 
-## 7. Bảng kết quả thực nghiệm (Sẽ cập nhật tự động từ `results/metrics/`)
+## 7. Bảng kết quả thực nghiệm (Sinh tự động từ `results/metrics/`)
 
-> **Lưu ý tính trung thực khoa học:** Toàn bộ chỉ số dưới đây đang để trống (`TBD`) và sẽ chỉ được điền tự động từ file kết quả chạy thực tế trong `results/metrics/` sau khi hoàn tất thực nghiệm và rà soát chống rò rỉ dữ liệu ở Ngày 7.
+> **Lưu ý tính trung thực khoa học:** Bảng dưới đây được ghi đè bởi `src/evaluation/reporting.update_readme_results` sau thí nghiệm E15 (Ngày 7). Không sửa tay phần nằm giữa hai dấu `RESULTS`.
 
+<!-- RESULTS:START -->
 | Cấp độ | Mô hình / Cấu hình | Expanding-Window CV `PR-AUC` (`Mean ± Std`) ↑ | Test `PR-AUC` ↑ | Test `F2` ↑ | `Event Recall` ↑ | `False Alarms / Week` ↓ | `Median Lead Time` (nến) ↑ |
 | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | Cấp 0 | Statistical Rule Baseline | TBD | TBD | TBD | TBD | TBD | TBD |
@@ -178,11 +209,12 @@ python -m src.features      # TV3 -> data/processed/features.csv
 | Cấp 3 | Random Forest + Best Imbalance + $F_2$ | TBD | TBD | TBD | TBD | TBD | TBD |
 | Cấp 3 | LightGBM + Best Imbalance + Calibration + $F_2$ | TBD | TBD | TBD | TBD | TBD | TBD |
 | Cấp 4 | Best Model + Event Post-Processing | TBD | TBD | TBD | TBD | TBD | TBD |
+<!-- RESULTS:END -->
 
 ---
 
 ## 8. Quy ước làm việc Git trong nhóm
 1. **Không commit trực tiếp file dữ liệu lớn** (`data/raw/*`, `data/processed/*`) — đã cấu hình sẵn trong `.gitignore`.
-2. **Mỗi thành viên làm việc trên nhánh riêng** (`feat/tv1-...` → `feat/tv4-...`), mở Pull Request vào `main` kèm mô tả rõ kiểm tra đã chạy.
+2. **Mỗi thành viên làm việc trên nhánh riêng** (`feat/tv1-...` → `feat/tv4-...`), mở Pull Request vào `main`; điều kiện merge: `pytest` không FAIL và `python -m src.pipeline audit` sạch.
 3. **Mọi quyết định thay đổi tham số / công thức nhãn / ngưỡng** phải ghi lại ngày giờ và lý do trong [`docs/research_log.md`](docs/research_log.md).
 4. **Họp kiểm tra chéo chống lạm dụng AI:** Mỗi thành viên phải tự giải thích rõ đầu vào, công thức toán học và ý nghĩa kết quả phần mình phụ trách trước nhóm trước khi đưa vào báo cáo.

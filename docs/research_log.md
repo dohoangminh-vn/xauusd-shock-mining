@@ -1,5 +1,10 @@
 # Nhật ký Nghiên cứu & Thực nghiệm (Research Log)
 
+## 2026-12-19 — Tiếp tục triển khai pipeline sau tái cấu trúc
+- Hoàn thiện các hàm tiền xử lý / EDA TV1, nhãn cốt lõi TV2 và toàn bộ builder + chọn lọc + baseline đặc trưng TV3 theo hợp đồng hiện có.
+- Chốt cách tính ATR qua gap: True Range tại nến đầu segment chỉ dùng `high-low`; rolling ATR tiếp tục dùng các True Range hợp lệ trước đó thay vì khởi động lại warm-up sau mỗi rollover. Lý do: tránh đánh mất nhiều nến đầu mỗi ngày; gap lớn không còn làm ATR phình do close cũ.
+- Chưa chạy nghiệm thu số liệu thực vì chưa có dữ liệu raw trong workspace; các hàm còn lại được liệt kê bởi `python scripts/todo_report.py`.
+
 Mọi quyết định về dữ liệu, công thức nhãn, siêu tham số, phát hiện bất thường và kết quả chạy thực nghiệm đều phải ghi nhận có mốc thời gian tại đây để đảm bảo minh bạch và tái lập hoàn toàn.
 
 ---
@@ -13,7 +18,7 @@ Mọi quyết định về dữ liệu, công thức nhãn, siêu tham số, ph�
 1. **Cấu trúc file thực tế trong Kaggle archive (bản `2026-02-28`):**
    - Archive giải nén ra duy nhất 1 file: **`XAU_1m_data.csv`** (`377,724,839` bytes; `77,136,182` bytes zip).
    - **Điều chỉnh so với giả định ban đầu trong `project_spec.md`:** File thực tế dùng **dấu phẩy `,`** (không phải `;`), gồm 6 cột `Date,Open,High,Low,Close,Volume`, và là dữ liệu khung **M1** thay vì file `XAU_15m_data.csv` tách sẵn.
-   - **Quyết định:** Xây dựng bước resample tất định **M1 → M15** trong `src/data_prep.py` (`resample('15min', label='left', closed='left')` với `Open=first, High=max, Low=min, Close=last, Volume=sum`, bỏ các khung rỗng, không forward-fill).
+   - **Quyết định:** Xây dựng bước resample tất định **M1 → M15** trong `src/data_prep.py` *(nay là `src/data/resample.py`, xem mục Tái cấu trúc khung)* (`resample('15min', label='left', closed='left')` với `Open=first, High=max, Low=min, Close=last, Volume=sum`, bỏ các khung rỗng, không forward-fill).
 2. **Mốc thời gian & Chất lượng bản ghi gốc:**
    - Tổng số dòng M1: **`6,822,714`** dòng.
    - Khoảng thời gian: **`2004-06-11 07:18:00`** → **`2026-02-27 05:41:00`**.
@@ -34,8 +39,21 @@ Mọi quyết định về dữ liệu, công thức nhãn, siêu tham số, ph�
 
 ---
 
+## Tái cấu trúc khung dự án (sau Ngày 1)
+
+- **Thay đổi:** Tách 6 module phẳng (`data_prep.py`, `labeling.py`, `unsupervised.py`, `features.py`, `models.py`, `evaluate.py`) thành 8 package theo stage (`src/data`, `src/eda`, `src/labeling`, `src/unsupervised`, `src/features`, `src/models`, `src/evaluation`, `src/utils`). Không có code chuyên môn nào bị mất (trước đó mọi hàm đều là stub).
+- **Bổ sung hạ tầng đã cài đặt:** hợp đồng dữ liệu thực thi được (`src/utils/schemas.py`), giao thức `fit → tune → evaluate` + embargo 8 nến + khóa Test (`src/utils/splits.py`), `assert_causal` và quét mẫu rò rỉ (`src/utils/leakage.py`), dữ liệu giả lập có nhãn ground-truth (`src/utils/synthetic.py`), CLI `python -m src.pipeline`, metadata mỗi lần chạy (`results/runs/`).
+- **Bổ sung tham số mới trong `config.py`:** `EMBARGO_BARS = 8`, `TUNE_FRACTION = 0.20`, `MAGNITUDE_MODE`, cửa sổ đặc trưng, lưới siêu tham số, lưới cooldown, định nghĩa Onset slice, registry tên file kết quả.
+- **Quyết định phương pháp mới cần cả nhóm xác nhận ở Sync 1:**
+  1. Calibration, $\theta^*$ và cooldown chọn trên **20% cuối của cửa sổ train** (trong CV) / trên `Val` (khi chấm Test) — không chọn trên chính lát đánh giá.
+  2. Khi chấm Test, mô hình **fit trên Train, tune trên Val, không fit lại trên Train+Val**.
+  3. Embargo 8 nến giữa train và đánh giá để nhãn tương lai của nến train cuối không nhìn vào vùng đánh giá.
+- **Bộ test:** `tests/test_infra.py` (22 test, phải luôn xanh) + test nghiệm thu `test_tv1_*` … `test_tv4_*` (hiện SKIPPED cho tới khi từng hàm được cài).
+
+---
+
 ## Ngày 2 — Hoàn thiện Tiền xử lý & Chốt công thức nhãn (TV1 + TV2)
-- [ ] TV1 hoàn thiện `src/data_prep.py` và xuất `data/processed/xauusd_clean.csv`.
+- [ ] TV1 hoàn thiện `src/data/` (`pytest -m tv1` phần data xanh) và chạy `python -m src.pipeline data` để xuất `data/processed/xauusd_clean.csv`.
 - [ ] TV2 chạy phân tích độ nhạy $H \in \{2, 4, 8\}$ và $\tau_M \in \{P_{95}, P_{97}\}$, $\tau_E$ trên `Train/Val`.
 - [ ] Ghi lại giá trị $(\tau_M, \tau_E)$ chốt chính thức và tỷ lệ lớp dương `Train` / `Val` tại đây:
   - *Quyết định công thức $M_{t, H}$:* `TBD`

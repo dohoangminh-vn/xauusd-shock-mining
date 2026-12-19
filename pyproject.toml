@@ -1,0 +1,18 @@
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra -q"
+markers = [
+    "infra: shared infrastructure (must always pass)",
+    "tv1: TV1 — data prep & EDA acceptance tests",
+    "tv2: TV2 — labeling & unsupervised acceptance tests",
+    "tv3: TV3 — features, selection & rule baseline acceptance tests",
+    "tv4: TV4 — models & evaluation acceptance tests",
+]
+filterwarnings = ["ignore::DeprecationWarning"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B"]

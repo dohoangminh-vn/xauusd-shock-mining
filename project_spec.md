@@ -176,29 +176,23 @@ Toàn bộ bảng số liệu và biểu đồ trong báo cáo đều được s
 
 ```text
 xauusd-shock-mining/
-├── data/
-│   ├── raw/                             # File XAUUSD M15 gốc từ Kaggle (chỉ đọc)
-│   └── processed/                       # xauusd_clean.csv, xauusd_labeled.csv, features.csv
-├── notebooks/
-│   ├── 01_eda_and_stats.ipynb           # EDA, phân tích đuôi dày, theo phiên & kiểm định thống kê
-│   ├── 02_unsupervised_mining.ipynb     # Phân cụm hình thái shock (K-Means/HC) & Isolation Forest/LOF
-│   └── 03_explainability_and_errors.ipynb # SHAP, bộ luật Decision Tree, Slice & Error Analysis
+├── data/{raw, interim, processed}/  # Gốc Kaggle (chỉ đọc) → file trung gian → 4 file hợp đồng dữ liệu
+├── notebooks/                       # 01 EDA (TV1) · 02 Unsupervised (TV2) · 02b Features (TV3) · 03 Modeling/XAI (TV4)
 ├── src/
-│   ├── config.py                        # Seed cố định, mốc chia thời gian, tham số chuẩn dùng chung
-│   ├── data_prep.py                     # Đọc CSV (sep=';'), làm sạch, lọc 4–5 năm, gắn phiên & cuối tuần
-│   ├── labeling.py                      # Gắn nhãn Forward-Window Shock (fit ngưỡng trên Train) & tách sự kiện
-│   ├── unsupervised.py                  # Clustering hình thái shock & Unsupervised Anomaly Detection
-│   ├── features.py                      # 4 nhóm đặc trưng nhân quả đa cửa sổ & chọn lọc đặc trưng
-│   ├── models.py                        # Thang mô hình Cấp 0 -> Cấp 4 (Rule, Tree, LR, RF, LightGBM, Imbalance)
-│   └── evaluate.py                      # Metric 2 cấp độ, Expanding-Window CV, Ablation & xuất biểu đồ
-├── results/
-│   ├── metrics/                         # Kết quả thô .csv / .json (CV folds, Test, Ablation, Slice)
-│   └── figures/                         # Biểu đồ vector/sắc nét (.pdf / .png) dùng trực tiếp cho báo cáo
-├── demo/                                # (Tùy chọn - Ngày 8–10) Giao diện mini xem lại timeline cảnh báo shock
-├── docs/                                # Nhật ký nghiên cứu (research_log.md), báo cáo, slide bảo vệ
-├── requirements.txt                     # Khóa phiên bản thư viện Python
-└── README.md                            # Tổng quan dự án, cách tái lập & bảng kết quả thực nghiệm
+│   ├── config.py                    # Nguồn tham số duy nhất: seed, split/fold, embargo, cửa sổ, lưới siêu tham số
+│   ├── pipeline.py                  # CLI chạy từng stage: data | label | features | unsupervised | models | final-test | audit
+│   ├── utils/                       # Hạ tầng chung: chia tập + khóa Test, hợp đồng dữ liệu, kiểm tra nhân quả, dữ liệu giả lập
+│   ├── data/, eda/                  # TV1 — tiền xử lý M1→M15, gap/phiên; thống kê EDA & kiểm định
+│   ├── labeling/, unsupervised/     # TV2 — nhãn Forward-Window & sự kiện; phân cụm hình thái, IForest/LOF
+│   ├── features/                    # TV3 — registry 4 nhóm đặc trưng, chọn lọc, Rule Baseline
+│   └── models/, evaluation/         # TV4 — thang Cấp 0–4, đánh giá 2 cấp, CV, Ablation, Slice, SHAP, Error Analysis
+├── tests/                           # Test hạ tầng + test nghiệm thu cho từng thành viên
+├── results/{metrics, figures, runs}/ # Bảng .csv/.json, hình .pdf/.png, metadata mỗi lần chạy
+├── docs/                            # architecture, data_contracts, experiment_protocol, task_assignment, report_outline, research_log
+├── requirements.txt, pyproject.toml, Makefile
+└── README.md
 ```
+> Chi tiết từng module: [`docs/architecture.md`](docs/architecture.md). Danh mục 19 thí nghiệm E01–E19: [`docs/experiment_protocol.md`](docs/experiment_protocol.md).
 
 ---
 
