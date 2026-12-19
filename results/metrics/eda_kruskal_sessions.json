@@ -1,0 +1,52 @@
+{
+  "split": "train (2021-01-01 to 2023-12-31)",
+  "kruskal_range_atr": {
+    "h_statistic": 11193.956,
+    "p_value": 0.0,
+    "epsilon_squared": 0.15811,
+    "session_medians": {
+      "Asian": 1.018327,
+      "London": 0.962819,
+      "London_NY_Overlap": 1.121738,
+      "New_York": 0.660543,
+      "Rollover_OffHours": 0.731205
+    }
+  },
+  "kruskal_abs_log_return": {
+    "h_statistic": 5946.837,
+    "p_value": 0.0,
+    "epsilon_squared": 0.08489,
+    "session_medians": {
+      "Asian": 0.000342,
+      "London": 0.000443,
+      "London_NY_Overlap": 0.000734,
+      "New_York": 0.000364,
+      "Rollover_OffHours": 0.000207
+    }
+  },
+  "kruskal_volume": {
+    "h_statistic": 32085.133,
+    "p_value": 0.0,
+    "epsilon_squared": 0.45321,
+    "session_medians": {
+      "Asian": 812.0,
+      "London": 1205.0,
+      "London_NY_Overlap": 2431.0,
+      "New_York": 1039.0,
+      "Rollover_OffHours": 307.0
+    }
+  },
+  "chi2_session_vs_shock_proxy": {
+    "chi2_statistic": 743.884,
+    "dof": 4,
+    "p_value": 1.0947576847971775e-159,
+    "cramers_v": 0.10485,
+    "session_shock_rate_pct": {
+      "Asian": 5.288,
+      "London": 4.097,
+      "London_NY_Overlap": 7.406,
+      "New_York": 0.914,
+      "Rollover_OffHours": 2.445
+    }
+  }
+}

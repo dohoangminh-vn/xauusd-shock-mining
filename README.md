@@ -39,13 +39,13 @@ Chi tiết đề cương đầy đủ xem tại [`project_spec.md`](project_spec
 | **Khoảng gián đoạn đáng chú ý** | Đứt dữ liệu **776.2 giờ (~32 ngày)** từ `2025-09-12 23:47` → `2025-10-15 07:59` (server time) | Gắn cờ tổng quát `is_gap_boundary` cho mọi khoảng cách `>= 45 phút` (rollover, cuối tuần, ngày lễ và outage) để **loại trừ khỏi cửa sổ nhãn tương lai `[t+1, t+H]`** |
 
 ### Lát cắt nghiên cứu & Chia tập tuần tự theo thời gian (Zero Data Leakage)
-Lát cắt nghiên cứu gồm **5 năm gần nhất** (`2021-01-01` đến `2026-02-27`), tương ứng **119,630 nến M15** sau resample:
+Lát cắt nghiên cứu gồm **5 năm gần nhất** (`2021-01-03 23:00 UTC` đến `2026-02-27 03:15 UTC`), tương ứng **`119,629` nến M15 hoàn chỉnh** (`11.14 MB` tại `data/processed/xauusd_clean.csv`, đã loại 1 nến cuối chưa đủ 15 phút):
 
 | Tập dữ liệu | Khoảng thời gian (UTC) | Số nến M15 | Tỷ lệ | Mục đích sử dụng |
 | :--- | :--- | ---: | ---: | :--- |
-| **`Train`** | `2021-01-01` → `2023-12-31` | 70,792 | 59.2% | Fit ngưỡng nhãn $(\tau_M, \tau_E)$, chọn lọc đặc trưng, Clustering, Anomaly Detection, huấn luyện mô hình & resampling |
-| **`Validation`** | `2024-01-01` → `2024-12-31` | 23,738 | 19.8% | Chọn siêu tham số, hiệu chỉnh xác suất, chọn ngưỡng quyết định $\theta^*$ theo $F_2$ và tham số hậu xử lý sự kiện |
-| **`Test` (Khóa kín)** | `2025-01-01` → `2026-02-27` | 25,100 | 21.0% | Giữ kín hoàn toàn (~13 tháng giao dịch thực sau khi trừ outage 09–10/2025); mở khóa **đúng 1 lần duy nhất** ở Ngày 7 |
+| **`Train`** | `2021-01-03` → `2023-12-31` | 70,792 | 59.18% | Fit ngưỡng nhãn $(\tau_M, \tau_E)$, EDA & kiểm định thống kê, chọn lọc đặc trưng, Clustering, Anomaly Detection, huấn luyện mô hình & resampling |
+| **`Validation`** | `2024-01-01` → `2024-12-31` | 23,738 | 19.84% | Chọn siêu tham số, hiệu chỉnh xác suất, chọn ngưỡng quyết định $\theta^*$ theo $F_2$ và tham số hậu xử lý sự kiện |
+| **`Test` (Khóa kín)** | `2025-01-01` → `2026-02-27` | 25,099 | 20.98% | Giữ kín hoàn toàn (~13 tháng giao dịch thực sau khi trừ outage 09–10/2025); mở khóa **đúng 1 lần duy nhất** ở Ngày 7 |
 
 **Expanding-Window Temporal CV** (nằm hoàn toàn trong `Train + Val`, 4 cửa sổ kiểm chứng cân bằng mỗi cửa sổ 6 tháng):
 - `fold_1_2023H1`: Train `2021-01..2022-12` → Val `2023-01..2023-06`
@@ -104,12 +104,14 @@ xauusd-shock-mining/
 │   └── download_data.py                 # Tải & giải nén tự động bộ dữ liệu Kaggle vào data/raw/
 ├── src/
 │   ├── config.py                        # Seed, đường dẫn, mốc chia thời gian, CV folds & tham số dùng chung
-│   ├── data_prep.py                     # [TV1] Tiền xử lý M1 -> M15, chuẩn hóa UTC, gắn cờ gap & phiên
+│   ├── data_prep.py                     # [TV1 - XONG] Tiền xử lý M1 -> M15, chuẩn hóa UTC, gắn cờ gap & phiên
+│   ├── eda_stats.py                     # [TV1 - XONG] Thống kê đuôi dày, ACF, Kruskal-Wallis, Mann-Whitney U & hình vector
 │   ├── labeling.py                      # [TV2] Gắn nhãn Forward-Window Shock & gom cụm sự kiện
 │   ├── unsupervised.py                  # [TV2] Phân cụm hình thái shock & Level 1 Anomaly Detection
 │   ├── features.py                      # [TV3] 4 nhóm đặc trưng nhân quả, chọn lọc đặc trưng & Level 0 Rule
 │   ├── models.py                        # [TV4] Mô hình Cấp 2–4, xử lý mất cân bằng, hiệu chỉnh & hậu xử lý
 │   └── evaluate.py                      # [TV4] Đánh giá 2 cấp độ, Expanding-Window CV, Ablation & xuất hình
+├── tests/                               # Unit tests kiểm chứng tiền xử lý & chống rò rỉ dữ liệu (`pytest`)
 ├── demo/                                # (Tùy chọn Ngày 8–10) Giao diện mini xem lại timeline cảnh báo
 ├── project_spec.md                      # Đề cương gốc chi tiết của dự án
 ├── requirements.txt                     # Danh sách thư viện Python chuẩn
@@ -154,9 +156,13 @@ pip install -r requirements.txt
   ```
 - **Cách 2 (Thủ công):** Tải file từ [Kaggle Dataset](https://www.kaggle.com/datasets/novandraanugrah/xauusd-gold-price-historical-data-2004present) và giải nén `XAU_1m_data.csv` vào thư mục `data/raw/`.
 
-### Bước 3: Chạy tuần tự pipeline (sau khi các thành viên hoàn thiện module)
+### Bước 3: Chạy tuần tự pipeline
 ```bash
-python -m src.data_prep     # TV1 -> data/processed/xauusd_clean.csv
+python -m src.data_prep     # [TV1 - Sẵn sàng] -> data/processed/xauusd_clean.csv (119,629 nến, 11.14 MB)
+python -m src.eda_stats     # [TV1 - Sẵn sàng] -> results/metrics/eda_* & results/figures/eda_*.pdf
+pytest tests/ -v            # Chạy unit tests kiểm chứng toàn vẹn dữ liệu & 0 rò rỉ tương lai
+
+# Tiếp theo cho TV2 -> TV3 -> TV4:
 python -m src.labeling      # TV2 -> data/processed/xauusd_labeled.csv
 python -m src.features      # TV3 -> data/processed/features.csv
 # TV2 & TV4 chạy notebooks/02_unsupervised_mining.ipynb và notebooks/03_explainability_and_errors.ipynb

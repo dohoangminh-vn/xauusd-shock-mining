@@ -26,26 +26,32 @@ Mọi quyết định về dữ liệu, công thức nhãn, siêu tham số, ph�
 4. **Phát hiện khoảng đứt dữ liệu quan trọng (Critical Data Anomaly):**
    - Trong giai đoạn 2021–2026 (`1,786,330` dòng M1 → **`119,630` nến M15**), phát hiện một **khoảng trống 776.2 giờ (~32 ngày)** từ **`2025-09-12 23:47:00`** đến **`2025-10-15 07:59:00`** (server time), cùng các kỳ nghỉ lễ (Giáng Sinh, Thứ Sáu Tuần Thánh, Tết Dương lịch) và 1 khoảng trống 17.6 giờ ngày `2026-02-18/19`.
    - **Quyết định chống lỗi gán nhãn:** Không chỉ loại ranh giới Thứ 6–Thứ 2 mà gắn cờ tổng quát `is_gap_boundary = (prev_gap_min >= 45)` để loại mọi cửa sổ tương lai $[t+1, t+H]$ cắt qua bất kỳ phiên rollover, cuối tuần, ngày lễ hay outage nào.
-5. **Chốt mốc chia `Train / Validation / Test` và `Expanding-Window CV` (lưu cứng trong `src/config.py`):**
-   - `Train`: `2021-01-01` → `2023-12-31` (`70,792` nến M15 — `59.2%`).
-   - `Validation`: `2024-01-01` → `2024-12-31` (`23,738` nến M15 — `19.8%`).
-   - `Test` (khóa kín): `2025-01-01` → `2026-02-27` (`25,100` nến M15 — `21.0%`, cân bằng sản lượng với `Val` sau khi trừ outage 09–10/2025).
+5. **Chốt mốc chia `Train / Validation / Test` và `Expanding-Window CV` (lưu cứng trong `src/config.py`, xác minh trên `xauusd_clean.csv` sau chuyển UTC và loại 1 nến cuối chưa khép đủ 15 phút):**
+   - Tổng số nến M15 sạch: **`119,629`** nến (`11.14 MB`, từ `2021-01-03 23:00:00+00:00` đến `2026-02-27 03:15:00+00:00`; giá Close tăng 3.46× từ `$1,616.70` lên `$5,586.02`).
+   - `Train`: `2021-01-01` → `2023-12-31` (`70,792` nến M15 — `59.18%`).
+   - `Validation`: `2024-01-01` → `2024-12-31` (`23,738` nến M15 — `19.84%`).
+   - `Test` (khóa kín): `2025-01-01` → `2026-02-27` (`25,099` nến M15 — `20.98%`, cân bằng sản lượng với `Val` sau khi trừ outage 09–10/2025).
    - `Expanding-Window CV`: 4 fold 6 tháng cân bằng (`2023H1`, `2023H2`, `2024H1`, `2024H2`) hoàn toàn nằm trong `Train + Val`.
 
 ---
 
-## Ngày 2 — Hoàn thiện Tiền xử lý & Chốt công thức nhãn (TV1 + TV2)
-- [ ] TV1 hoàn thiện `src/data_prep.py` và xuất `data/processed/xauusd_clean.csv`.
-- [ ] TV2 chạy phân tích độ nhạy $H \in \{2, 4, 8\}$ và $\tau_M \in \{P_{95}, P_{97}\}$, $\tau_E$ trên `Train/Val`.
-- [ ] Ghi lại giá trị $(\tau_M, \tau_E)$ chốt chính thức và tỷ lệ lớp dương `Train` / `Val` tại đây:
+## Ngày 1–2 (Hoàn tất TV1 — Tiền xử lý, EDA & Kiểm định thống kê)
+- [x] TV1 hoàn thiện `src/data_prep.py` (6/6 unit tests pass trong `tests/test_data_prep.py`), xuất `data/processed/xauusd_clean.csv` (`119,629` nến, `11.14 MB`) và `results/metrics/data_prep_audit.json`.
+- [x] TV1 hoàn thiện `src/eda_stats.py` (3/3 unit tests pass trong `tests/test_eda_stats.py`) và chạy trọn vẹn `notebooks/01_eda_and_stats.ipynb` (strictly `Train` cho suy luận thống kê, `Train+Val` cho Concept Drift, giữ kín `Test`):
+  - **Đuôi dày (`Train`, $n=70{,}014$):** `Excess Kurtosis = 56.05`, `Skewness = -0.697`, $P(|z|>5) = 0.333\%$ (gấp ~5,800× Gaussian).
+  - **Volatility Clustering:** `ACF(1)` của `log_return` = `-0.0102`, nhưng `|log_return|` = `+0.2572` và `Range/ATR_14` = `+0.4079` (Ljung–Box $Q_{96} = 107{,}360$, $p = 0$), lặp đỉnh chu kỳ 23h tại lag 92 (`+0.3423`).
+  - **Phân bố theo phiên UTC (`Train`):** Kruskal–Wallis `tick volume` ($H = 32{,}085.1$, $\varepsilon^2 = 0.453$, $p = 0$) và Chi-square phiên vs proxy shock ($\chi^2(4) = 743.88$, $p = 1.09 \times 10^{-159}$): `London_NY_Overlap` cao nhất (`7.41%`), `Asian` (`5.29%`), `London` (`4.10%`), `Rollover_OffHours` (`2.45%`), `New_York` (`0.91%`).
+  - **Mann–Whitney U + Cliff's Delta + BH-FDR (`Train`, 12 chỉ báo nhân quả):** Tín hiệu mạnh nhất phản ánh cơ chế *nén → bùng nổ*: `range_atr` ($\delta = +0.360$, *medium*), `vol_zscore_32` ($\delta = +0.307$), `vol_ratio_32` ($\delta = +0.281$), `atr_14_pct` ($\delta = -0.235$), `rolling_std_ret_32` ($\delta = -0.214$), `atr_ratio_4_32` ($\delta = +0.172$). Riêng `body_ratio` ($q = 0.142$) và `wick_asymmetry` ($q = 0.370$) không có ý nghĩa độc lập.
+  - **5 hình vector chuẩn báo cáo đã xuất:** `eda_fat_tails_qq.pdf`, `eda_volatility_acf.pdf`, `eda_session_heatmap.pdf`, `eda_concept_drift_by_year.pdf`, `eda_effect_sizes.pdf`.
+- [ ] TV2 chạy phân tích độ nhạy $H \in \{2, 4, 8\}$ và $\tau_M \in \{P_{95}, P_{97}\}$, $\tau_E$ trên `Train/Val` để chốt nhãn chính thức `xauusd_labeled.csv`:
   - *Quyết định công thức $M_{t, H}$:* `TBD`
   - *Ngưỡng $(\tau_M, \tau_E)$ trên Train:* `TBD`
   - *Tỷ lệ positive (Train / Val):* `TBD`
 
 ---
 
-## Ngày 3–4 — EDA, Khai phá không giám sát, Đặc trưng & Khung đánh giá (TV1–TV4)
-- [ ] TV1: Kết quả kiểm định Mann–Whitney U + Effect Size + BH-FDR (top đặc trưng phân tách mạnh nhất): `TBD`
+## Ngày 3–4 — Khai phá không giám sát, Đặc trưng & Khung đánh giá (TV2–TV4)
+- [x] TV1: Hoàn tất EDA & kiểm định Mann–Whitney U + Effect Size + BH-FDR đợt 1 trên `Train` (sẽ chạy cập nhật 1 dòng trên toàn bộ `features.csv` ngay khi TV2+TV3 hoàn tất).
 - [ ] TV2: Số cụm $K$ tối ưu cho Shock Morphology Clustering (`Silhouette`, `Davies–Bouldin`) & diễn giải từng cụm: `TBD`
 - [ ] TV3: Danh sách cuối cùng các đặc trưng đã chọn lọc (sau Spearman/VIF/MI trên Train) và kết quả Level 0 Rule Baseline trên `Val`: `TBD`
 - [ ] TV4: Xác nhận hàm đánh giá 2 cấp độ (`compute_candle_metrics`, `compute_event_metrics`) và `Expanding-Window CV` chạy đúng trên dữ liệu thực.

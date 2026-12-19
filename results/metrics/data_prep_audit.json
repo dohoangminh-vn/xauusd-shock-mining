@@ -1,0 +1,55 @@
+{
+  "load_audit": {
+    "source_file": "XAU_1m_data.csv",
+    "source_timeframe": "M1",
+    "detected_delimiter": ",",
+    "raw_min_timestamp": "2004-06-11 07:18:00",
+    "raw_max_timestamp": "2026-02-27 05:41:00",
+    "raw_rows": 6822714,
+    "dropped_null_rows": 0,
+    "dropped_duplicate_timestamps": 0,
+    "dropped_invalid_ohlc_rows": 0,
+    "valid_rows": 6822714
+  },
+  "clean_m15": {
+    "total_bars": 119629,
+    "min_timestamp_utc": "2021-01-03 23:00:00+00:00",
+    "max_timestamp_utc": "2026-02-27 03:15:00+00:00",
+    "close_min_usd": 1616.7,
+    "close_max_usd": 5586.023,
+    "bars_by_year": {
+      "2021": 23581,
+      "2022": 23653,
+      "2023": 23558,
+      "2024": 23738,
+      "2025": 21508,
+      "2026": 3591
+    },
+    "bars_by_split": {
+      "train": 70792,
+      "test": 25099,
+      "val": 23738
+    },
+    "split_ratios": {
+      "train": 0.5918,
+      "test": 0.2098,
+      "val": 0.1984
+    },
+    "bars_by_session": {
+      "Asian": 36529,
+      "London": 26140,
+      "New_York": 25699,
+      "London_NY_Overlap": 20892,
+      "Rollover_OffHours": 10369
+    },
+    "gap_summary": {
+      "normal_15m_bars": 118295,
+      "minor_missing_30_to_44m": 10,
+      "gap_boundaries_ge_45m": 1324,
+      "weekend_holiday_outage_ge_24h": 268,
+      "largest_gap_hours": 776.0,
+      "largest_gap_prev_utc": "2025-09-12 20:45:00+00:00",
+      "largest_gap_curr_utc": "2025-10-15 04:45:00+00:00"
+    }
+  }
+}
