@@ -1,0 +1,10 @@
+slice_type,slice_name,n_bars,n_shock_bars,n_true_events,pr_auc,f2_l3,event_recall_l3,fa_per_week_l3,event_recall_l4,fa_per_week_l4,median_lead_bars_l4
+utc_session,Asian,7621,282,151,0.097,0.2063,0.3113,12.193,0.2252,4.044,4.0
+utc_session,London,5500,156,83,0.073,0.1786,0.3133,15.473,0.2169,9.116,4.0
+utc_session,London_NY_Overlap,4374,283,148,0.1269,0.3184,0.6149,20.192,0.723,11.358,4.0
+utc_session,New_York,4730,43,21,0.0721,0.1026,0.1429,1.362,0.0476,0.0,3.0
+utc_session,Rollover_OffHours,1726,90,47,0.1041,0.1399,0.1064,9.328,0.0638,3.465,3.0
+hard_onset_slice,range_atr_ge_P85 (1.52) [L0_Rule_PR=0.073],3188,235,179,0.1312,0.3073,0.4916,44.153,0.4246,26.982,4.0
+morphology_cluster,C_Extended_Cascade,262,262,68,,,0.5,,0.4706,,5.0
+morphology_cluster,C_Sharp_Sustained,494,494,290,,,0.3448,,0.3379,,4.0
+morphology_cluster,C_Spike_Reversion,98,98,67,,,0.4328,,0.403,,4.0

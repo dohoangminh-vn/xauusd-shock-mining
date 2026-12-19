@@ -1,0 +1,311 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage{fontspec}
+\setmainfont{Times New Roman}
+\setsansfont{Arial}
+\setmonofont{Consolas}[Scale=0.88]
+
+\usepackage[top=2.2cm,bottom=2.2cm,left=2.2cm,right=2.2cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{float}
+\usepackage{caption}
+\usepackage[hidelinks]{hyperref}
+\usepackage{cleveref}
+
+\usepackage{microtype}
+\captionsetup{font=small,labelfont=bf}
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+\setlength{\emergencystretch}{2em}
+
+\graphicspath{{../../results/figures/}}
+
+\title{\textbf{Khai phá dữ liệu, Phân loại Hình thái và Phát hiện sớm Biến động Sốc (\textit{Price Shock}) trên Chuỗi thời gian XAUUSD}}
+\author{
+  \textbf{Đỗ Hoàng Minh} (24022399, TV1) \quad
+  \textbf{Vũ Thế Anh} (24022261, TV2) \\
+  \textbf{Nguyễn Tiến Ngọc Khánh} (24022363, TV3) \quad
+  \textbf{Hoàng Tuấn Anh} (24022249, TV4) \\[4pt]
+  \small Môn học: Phân tích và Khai phá dữ liệu (Data Analysis \& Data Mining) \\
+  \small Mã nguồn tái lập: \url{https://github.com/dohoangminh-vn/xauusd-shock-mining}
+}
+\date{2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent Biến động sốc giá (\textit{Price Shock}) trên thị trường vàng giao ngay XAUUSD là hiện tượng đuôi dày (\textit{fat-tailed}), hiếm gặp ($\approx 3.6\text{--}4.3\%$), có tự tương quan biến động mạnh và chịu dịch chuyển phân phối (\textit{Concept Drift}) rõ rệt qua các năm. Báo cáo này xây dựng quy trình khai phá chuỗi thời gian tài chính chặt chẽ theo khung CRISP-DM trên $119{,}629$ nến M15 sạch (resample tất định từ $6.82$ triệu bản ghi M1, giai đoạn 2021--2026, chuẩn hóa múi giờ \texttt{Europe/Helsinki} $\to$ \texttt{UTC}) với cơ chế gán nhãn cửa sổ tương lai chống tự chứng minh (\textit{Anti-Tautology Forward-Window Sustained Shock}, $H=4$ nến = 60 phút) và kỷ luật chống rò rỉ dữ liệu tuyệt đối. Các kết quả thực nghiệm chính bao gồm: (1) Phân tích thống kê trên tập \texttt{Train} xác nhận đuôi dày cực đoan ($\text{Excess Kurtosis}=56.05$), tụ cụm biến động mạnh ($\text{ACF}(1)=0.4079$ cho $\text{Range}/\text{ATR}_{14}$) với chu kỳ 23 giờ giao dịch (lag 92), và cơ chế \textit{nén biến động $\to$ bùng nổ} qua kiểm định Mann--Whitney U + Cliff's Delta + BH-FDR; (2) Phân cụm không giám sát K-Means ($K=3$, $\text{Silhouette}=0.3602$, $\text{DB}=1.1054$) tách rõ ba hình thái biến động (\texttt{C\_Sharp\_Sustained} $61.6\%$, \texttt{C\_Spike\_Reversion} $20.6\%$, và \texttt{C\_Extended\_Cascade} $17.8\%$ với biên độ trung bình $11.59\,\text{ATR}$); (3) Qua lộ trình mô hình hóa 5 cấp độ trên 4-fold Expanding-Window CV và tập \texttt{Test} khóa kín (2025--2026), mô hình vô địch CV \texttt{Random Forest (cost\_sensitive + Platt)} đạt \texttt{PR-AUC} $0.1534 \pm 0.0250$ trên CV và $0.0983$ trên \texttt{Test} --- cao gấp $2.57\times$ baseline luật thống kê ($0.0383$, $p<0.001$ qua 1{,}000 block-bootstrap), đồng thời hiệu chỉnh Platt giảm $74.9\%$ \texttt{Brier Score} ($0.1541 \to 0.0387$ trên \texttt{Val-H2}, đạt $0.0334$ trên \texttt{Test}); (4) Bộ lọc hậu xử lý nhân quả Cấp 4 (EMA + trễ Schmitt-trigger) cắt giảm $63.3\%$ số báo động giả/tuần ($9.41 \to 3.46$, giảm $92.1\%$ so với Cấp 0) trong khi bảo toàn $96.3\%$ \texttt{Event Recall} ($38.35\% \to 36.94\%$) với thời gian cảnh báo sớm trung vị $60$ phút ($4$ nến), và đạt \texttt{Event Recall} cao nhất ở cụm rủi ro đuôi lớn nhất \texttt{C\_Extended\_Cascade} ($50.0\%$ ở Cấp 3 / $47.1\%$ ở Cấp 4).
+\end{abstract}
+
+\section{Bối cảnh, Bài toán \& Câu hỏi Nghiên cứu}
+Thị trường vàng giao ngay (XAUUSD) hội tụ bốn thách thức kinh điển của Khai phá dữ liệu chuỗi thời gian tài chính \cite{cont2001}: (i) phân phối lợi suất đuôi dày và mất cân bằng lớp nghiêm trọng (sự kiện shock kéo dài chỉ chiếm $\approx 3.6\text{--}4.3\%$); (ii) đánh đổi chi phí bất đối xứng giữa bỏ sót shock thật (FN) và báo động giả do giật râu hồi nhanh (FP); (iii) tính phụ thuộc thời gian đòi hỏi đánh giá đồng thời ở cấp từng nến lẫn cấp sự kiện độc lập; và (iv) tính không dừng cực mạnh (giá đóng cửa tăng $3.46\times$ chỉ riêng giai đoạn 2021--2026 từ $\$1{,}616.70$ lên $\$5{,}586.02$), buộc mọi đặc trưng và nhãn phải tuyệt đối bất biến thang giá.
+
+Dự án giải quyết ba câu hỏi nghiên cứu cốt lõi:
+\begin{itemize}[leftmargin=1.4em,itemsep=2pt]
+  \item \textbf{RQ1 (EDA \& Khai phá không giám sát):} Các cú shock trên XAUUSD M15 phân bố ra sao theo phiên giao dịch UTC và thứ trong tuần? Phân cụm không giám sát có tách được các hình thái shock rõ rệt không, và những đặc trưng nhân quả nào phân tách mạnh nhất về mặt thống kê?
+  \item \textbf{RQ2 (Lộ trình cải tiến mô hình Cấp 0 $\to$ Cấp 4):} Từng bước tiến triển từ luật ngưỡng $\to$ phát hiện bất thường không giám sát (\texttt{Isolation Forest} \cite{liu2008}, \texttt{LOF} \cite{breunig2000}) $\to$ mô hình dễ giải thích (\texttt{Decision Tree}, \texttt{Logistic Regression}) $\to$ mô hình phi tuyến (\texttt{Random Forest} \cite{breiman2001}, \texttt{LightGBM} \cite{ke2017}) kết hợp xử lý mất cân bằng, hiệu chỉnh xác suất \cite{niculescu2005} và hậu xử lý sự kiện mang lại mức cải thiện định lượng bao nhiêu trên cả \texttt{PR-AUC} \cite{davis2006}, $F_2$ lẫn \texttt{Event Recall} và \texttt{False Alarms/Week}?
+  \item \textbf{RQ3 (Độ bền thời gian, Giải thích \& Phân tích lỗi):} Mô hình phản ứng ra sao trước Concept Drift qua \texttt{Expanding-Window CV}? Những nhóm đặc trưng nào đóng góp tín hiệu thực sự qua \texttt{Ablation Study} và \texttt{TreeSHAP} \cite{lundberg2020}, và mô hình thất bại ở những kịch bản nào trên tập \texttt{Test}?
+\end{itemize}
+
+\section{Dữ liệu, Định nghĩa Nhãn chuẩn \& Kỷ luật Chống rò rỉ}
+
+\subsection{Kiểm toán dữ liệu gốc Kaggle \& Chuẩn hóa \texorpdfstring{M1 $\to$ M15}{M1 to M15}}
+Nguồn dữ liệu sử dụng là bộ \texttt{novandraanugrah/xauusd-gold-price-historical-data-2004present} (giấy phép \texttt{CC0-1.0}, nguồn MetaTrader 4, cột \texttt{Volume} là \textit{tick volume}). Kiểm toán trực tiếp trên archive bản cập nhật ngày 28/02/2026 phát hiện ba đặc thù quan trọng cần xử lý trước khi mô hình hóa:
+\begin{enumerate}[leftmargin=1.4em,itemsep=2pt]
+  \item \textbf{Khung gốc M1 và dấu phân cách phẩy:} Archive hiện chứa duy nhất tệp \texttt{XAU\_1m\_data.csv} ($6{,}822{,}714$ dòng, $377.7\,\text{MB}$, $0$ giá trị thiếu, $0$ timestamp trùng, $0$ lỗi OHLC, giai đoạn 2004-06-11 đến 2026-02-27). Hệ thống thực hiện resample tất định \texttt{M1 $\to$ M15} (\texttt{Open=first, High=max, Low=min, Close=last, Volume=sum}, \texttt{label='left'}, \texttt{closed='left'}, bỏ khung rỗng không forward-fill và loại 1 nến cuối chưa đủ 15 phút).
+  \item \textbf{Xác minh múi giờ máy chủ MT4:} Giờ bảo trì hằng ngày rơi vào \texttt{00:00--00:59} giờ máy chủ; riêng các tuần lệch quy ước giờ mùa hè Mỹ--Châu Âu (tháng 3 và tháng 10) xuất hiện giao dịch giờ \texttt{00}. Điều này xác nhận chính xác múi giờ \texttt{Europe/Helsinki} (EET/EEST = UTC+2/+3). Quy đổi sang \texttt{UTC} hoàn tất với $0$ mốc thời gian mơ hồ và phân tách 5 khung phiên UTC không giao nhau: \texttt{Asian} (00--07h), \texttt{London} (07--12h), \texttt{London\_NY\_Overlap} (12--16h), \texttt{New\_York} (16--21h) và \texttt{Rollover\_OffHours} (21--24h).
+  \item \textbf{Khoảng đứt dữ liệu 32 ngày:} Giai đoạn 2021--2026 tồn tại khoảng trống $776.0$ giờ từ \texttt{2025-09-12 20:45 UTC} đến \texttt{2025-10-15 04:45 UTC}. Cờ tổng quát \texttt{is\_gap\_boundary} ($\Delta t \ge 45$ phút; $1{,}324$ điểm trên toàn tập) được dùng để ngăn mọi cửa sổ nhãn và đặc trưng bắc cầu qua giờ bảo trì, cuối tuần, ngày lễ hoặc outage.
+\end{enumerate}
+
+\begin{table}[H]
+\centering
+\caption{Thống kê dữ liệu XAUUSD M15 sạch và phân chia tuần tự theo thời gian (\texttt{xauusd\_clean.csv} \& \texttt{xauusd\_labeled.csv}).}
+\label{tab:data_splits}
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llrrrrr}
+\toprule
+Tập dữ liệu & Khoảng thời gian (UTC) & Số nến M15 & Tỷ lệ (\%) & Nến hợp lệ & Sự kiện Shock & Tỷ lệ Shock (\%) \\
+\midrule
+\texttt{Train} & 2021-01-03 $\to$ 2023-12-31 & 70{,}792 & 59.18 & 67{,}667 & 1{,}438 & 4.339 \\
+\texttt{Validation} & 2024-01-01 $\to$ 2024-12-31 & 23{,}738 & 19.84 & 22{,}702 & 470 & 4.132 \\
+\texttt{Test} (khóa kín) & 2025-01-01 $\to$ 2026-02-27 & 25{,}099 & 20.98 & 23{,}951 & 425 & 3.566 \\
+\midrule
+\textbf{Tổng cộng} & \textbf{2021-01-03 $\to$ 2026-02-27} & \textbf{119{,}629} & \textbf{100.00} & \textbf{114{,}320} & \textbf{2{,}333} & \textbf{4.135} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{Định nghĩa nhãn Forward-Window chống tự chứng minh \& Kiểm chứng độ nhạy}
+Để tránh bẫy tự chứng minh (\textit{tautology}), nhãn $y_t \in \{0,1\}$ tại thời điểm đóng nến $t$ được xác định hoàn toàn từ cửa sổ tương lai $[t+1, t+H]$ (chuẩn hóa theo độ biến động nhân quả $\text{ATR}_{14}(t)$ tính trên dữ liệu $\le t$):
+\begin{equation}
+M_{t,H} = \frac{\max_{1 \le k \le H} |C_{t+k} - C_t|}{\text{ATR}_{14}(t)}, \qquad
+E_{t,H} = \frac{|C_{t+H} - C_t|}{\sum_{k=1}^{H} |C_{t+k} - C_{t+k-1}|} \in [0, 1].
+\end{equation}
+Nến $t$ mang nhãn \texttt{Sustained Shock} ($y_t = 1$) khi $M_{t,H} \ge \tau_M$ và $E_{t,H} \ge \tau_E$, đồng thời không có bất kỳ nến nào trong $[t+1, t+H]$ rơi vào \texttt{is\_gap\_boundary}. Phân tích độ nhạy trên \texttt{Train/Val} với $H \in \{2,4,8\}$, $\tau_M \in \{P_{95}, P_{97}\}$ và $\tau_E \in \{0.45, 0.50, 0.55\}$ (\cref{fig:labeling_sens}) cho thấy cấu hình $H=4$ (60 phút), $P_{95}$ ($\tau_M = 3.4738\,\text{ATR}$ ước lượng thuần trên \texttt{Train}) và $\tau_E = 0.50$ tối ưu về cân bằng: duy trì độ dài sự kiện trung vị $2.0$ nến (khắc phục nhiễu 1 nến ở $H=2$), giữ tỷ lệ lớp dương trong vùng mục tiêu $2\text{--}5\%$, và lọc bỏ $13.2\%$ nến biên độ lớn nhưng đảo chiều tức thời ($E < 0.50$).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\textwidth]{labeling_sensitivity.pdf}
+  \caption{Độ nhạy tỷ lệ lớp dương \texttt{Sustained Shock} trên \texttt{Train} và \texttt{Val} theo cửa sổ $H \in \{2,4,8\}$, phân vị $\tau_M \in \{P_{95}, P_{97}\}$ và ngưỡng hiệu quả $\tau_E$.}
+  \label{fig:labeling_sens}
+\end{figure}
+
+\subsection{Nguyên tắc Chống rò rỉ dữ liệu}
+Mọi bước \texttt{fit} (ngưỡng nhãn $\tau_M$, phân cụm hình thái, profile tick volume theo khung giờ, chọn lọc đặc trưng Spearman/VIF/MI, chuẩn hóa, resampling \texttt{SMOTE}/undersampling, và huấn luyện mô hình) đều cô lập hoàn toàn trong tập huấn luyện. Kiểm chứng độ bền thời gian sử dụng 4-fold \texttt{Expanding-Window Temporal CV} cân bằng 6 tháng trong giai đoạn 2021--2024 (\texttt{2023H1}, \texttt{2023H2}, \texttt{2024H1}, \texttt{2024H2}), hiệu chỉnh xác suất fit trên \texttt{Val-H1} (01--06/2024), chọn ngưỡng $F_2$ và tham số Cấp 4 trên \texttt{Val-H2} (07--12/2024), và chỉ mở khóa \texttt{Test} đúng một lần.
+
+\section{EDA Chuyên sâu, Kiểm định Thống kê \& Khai phá Không giám sát (RQ1)}
+
+\subsection{Đuôi dày, Tụ cụm biến động \& Bất đối xứng theo Phiên UTC}
+Phân tích thống kê giới hạn chặt trên tập \texttt{Train} ($n = 70{,}014$ nến nội phiên) xác nhận các tính chất đặc thù (\cref{fig:eda_tails_acf}):
+\begin{itemize}[leftmargin=1.4em,itemsep=2pt]
+  \item \textbf{Đuôi dày cực đoan:} \texttt{log-return} có độ lệch âm ($\text{Skewness} = -0.697$), $\text{Excess Kurtosis} = 56.05$ (Jarque--Bera $= 9.17 \times 10^6$, $p = 0$). Xác suất vượt $3\sigma$ đạt $1.548\%$ ($5.7\times$ Gaussian) và vượt $5\sigma$ đạt $0.333\%$ (gấp $\approx 5{,}800\times$ Gaussian $0.000057\%$).
+  \item \textbf{Tụ cụm biến động \& Chu kỳ 23 giờ:} Trong khi \texttt{log-return} có dấu hầu như không tự tương quan ($\text{ACF}(1) = -0.0102$), độ lớn $|\text{log-return}|$ ($\text{ACF}(1) = +0.2572$) và biên độ chuẩn hóa $\text{Range}/\text{ATR}_{14}$ ($\text{ACF}(1) = +0.4079$, Ljung--Box $Q_{96} = 107{,}360$, $p=0$) có tự tương quan bền vững và lặp đỉnh tại \textbf{lag 92} ($+0.3423$, khớp đúng 23 giờ giao dịch thực/ngày).
+  \item \textbf{Bất đối xứng phiên UTC (\cref{fig:eda_sess_drift}):} Kiểm định Kruskal--Wallis xác nhận khác biệt cực mạnh của \texttt{tick volume} ($H = 32{,}085.1$, $\varepsilon^2 = 0.453$, $p=0$; trung vị tăng $7.9\times$ từ $307$ ở \texttt{Rollover\_OffHours} lên $2{,}431$ ở \texttt{London\_NY\_Overlap}) và tỷ lệ shock ($\chi^2(4)=743.88$, $p=1.09 \times 10^{-159}$): cao nhất ở \texttt{London\_NY\_Overlap} ($7.41\%$), kế đến \texttt{Asian} ($5.29\%$), \texttt{London} ($4.10\%$), \texttt{Rollover\_OffHours} ($2.45\%$) và thấp nhất ở \texttt{New\_York} ($0.91\%$). Bản đồ nhiệt giờ $\times$ thứ còn phát hiện rõ điểm nóng tin vĩ mô Mỹ (\texttt{12--13 UTC}) và khung họp FOMC Thứ Tư (\texttt{17--18 UTC}).
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.96\textwidth]{eda_fat_tails_qq.pdf}\\[4pt]
+  \includegraphics[width=0.96\textwidth]{eda_volatility_acf.pdf}
+  \caption{Trên: Phân phối lợi suất M15 thang log và đồ thị Q-Q chuẩn (\texttt{Train}). Dưới: Tự tương quan (ACF, 96 độ trễ = 24 giờ) của lợi suất có dấu, $|\text{log-return}|$ và $\text{Range}/\text{ATR}_{14}$.}
+  \label{fig:eda_tails_acf}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.96\textwidth]{eda_session_heatmap.pdf}\\[4pt]
+  \includegraphics[width=0.96\textwidth]{eda_concept_drift_by_year.pdf}
+  \caption{Trên: Tần suất proxy shock tương lai (\%) theo giờ UTC $\times$ thứ trong tuần (\texttt{Train}). Dưới: Tính không dừng mức giá USD và dịch chuyển chế độ biến động theo tháng (\texttt{Train + Val}, giữ kín \texttt{Test}).}
+  \label{fig:eda_sess_drift}
+\end{figure}
+
+\subsection{Kiểm định Mann--Whitney U + Cliff's Delta + Hiệu chỉnh BH-FDR}
+Thực hiện kiểm định phi tham số hai phía kèm độ lớn ảnh hưởng Cliff's Delta ($\delta = 2U/(n_1 n_0) - 1$) và hiệu chỉnh đa kiểm định Benjamini--Hochberg FDR \cite{benjamini1995} trên toàn bộ 21 đặc trưng chính thức của tập \texttt{Train} cho thấy bằng chứng rõ rệt của cơ chế \textbf{nén biến động $\to$ bùng nổ}: các biến tăng dương mạnh trước shock gồm \texttt{range\_atr\_14} ($\delta = +0.360$, mức \textit{medium}, $q = 5.2 \times 10^{-238}$), \texttt{vol\_zscore\_32} ($\delta = +0.307$), \texttt{atr\_ratio\_4\_32} ($\delta = +0.172$), trên nền biến động cơ sở đang nén thấp gồm \texttt{atr\_14\_pct} ($\delta = -0.235$), \texttt{rolling\_std\_ret\_32} ($\delta = -0.214$) và \texttt{bb\_width\_20} ($\delta = -0.210$). Ngược lại, hình dáng nến đơn lẻ (\texttt{body\_ratio}, $q=0.161$; \texttt{wick\_asymmetry}, $q=0.410$) không có ý nghĩa thống kê độc lập.
+
+\subsection{Phân cụm Hình thái Shock Không giám sát (\texttt{K-Means} / \texttt{Ward HC} / \texttt{GMM})}
+Trên toàn bộ $1{,}464$ cơn biến động cực đoan ($M_{t,H} \ge \tau_M$) của tập \texttt{Train}, 6 đặc trưng hình thái hậu kiểm (\texttt{cum\_norm\_range}, \texttt{peak\_fwd\_magnitude}, \texttt{mean\_efficiency}, \texttt{wick\_fraction}, \texttt{duration\_bars}, \texttt{reversion\_ratio}) được chuẩn hóa trên \texttt{Train} và phân cụm qua $K \in \{2..6\}$. K-Means tại $K=3$ đạt tối ưu khách quan trên cả \texttt{Silhouette} ($0.3602$), \texttt{Davies--Bouldin} ($1.1054$) và đỉnh toàn cục \texttt{Calinski--Harabasz} ($598.73$), đồng thuận với Ward Hierarchical ($\text{DB}=1.0782$ tại $K=3$; \cref{fig:clustering_all}, \cref{tab:morphology}).
+
+\begin{table}[H]
+\centering
+\caption{Hồ sơ 3 cụm hình thái shock khám phá không giám sát trên tập \texttt{Train} ($n=1{,}464$ cơn cực đoan, K-Means $K=3$).}
+\label{tab:morphology}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lrrrrrrr}
+\toprule
+Cụm hình thái & Tỷ trọng (\%) & $n_{\text{Tr}}/n_{\text{Va}}/n_{\text{Te}}$ & Sustained (\%) & Range (ATR) & Peak (ATR) & Eff. & Reversion \\
+\midrule
+\texttt{C\_Sharp\_Sustained} & 61.61 & 902 / 314 / 289 & 100.00 & 5.38 & 4.26 & \textbf{0.903} & \textbf{0.029} \\
+\texttt{C\_Spike\_Reversion} & 20.56 & 301 / \phantom{0}80 / \phantom{0}80 & 75.75 & 6.09 & 4.62 & 0.514 & 0.437 \\
+\texttt{C\_Extended\_Cascade} & 17.83 & 261 / \phantom{0}82 / \phantom{0}64 & 100.00 & \textbf{11.59} & \textbf{8.13} & \underline{0.815} & \underline{0.118} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.96\textwidth]{unsupervised_clustering_selection.pdf}\\[4pt]
+  \includegraphics[width=0.96\textwidth]{unsupervised_morphology_profiles.pdf}
+  \caption{Trên: Đối chứng chọn $K \in \{2..6\}$ giữa K-Means, Ward HC và GMM (\texttt{Train}). Dưới: Tâm cụm chuẩn hóa (z-score) và phân bố 3 hình thái theo phiên giao dịch UTC.}
+  \label{fig:clustering_all}
+\end{figure}
+
+\section{Đặc trưng Nhân quả Đa cửa sổ \& Lộ trình Mô hình hóa (RQ2)}
+
+\subsection{4 nhóm Đặc trưng Nhân quả & Chọn lọc Đặc trưng trên \texttt{Train}}
+Hệ thống xây dựng 23 đặc trưng nhân quả tuyệt đối ($\le t$) và bất biến thang giá (được kiểm chứng tự động bằng unit test: nhân $3\times$ toàn bộ chuỗi giá cho giá trị đặc trưng bất biến với sai số $<10^{-6}$, và thay đổi dữ liệu sau mốc $t$ không làm thay đổi đặc trưng tại $\le t$), chia thành 4 nhóm: \textit{Biến động đa cửa sổ} (7 biến), \textit{Cấu trúc nến \& Động lượng} (6 biến), \textit{Động lực Tick Volume} (4 biến, gồm \texttt{vol\_tod\_ratio} chuẩn hóa theo trung vị từng khung 15 phút trên \texttt{Train}), và \textit{Ngữ cảnh thời gian/phiên} (6 biến). Lọc đa cộng tuyến Spearman ($|\rho|>0.90$, giữ biến có Mutual Information cao hơn trên \texttt{Train}) tự động loại bỏ đúng 2 biến thừa: \texttt{vol\_ratio\_32} ($|\rho|=0.983$ với \texttt{vol\_zscore\_32}) và \texttt{parkinson\_vol\_16} ($|\rho|=0.984$ với \texttt{atr\_14\_pct}), giữ lại \textbf{21 đặc trưng chính thức} (kiểm tra trên \texttt{Val} xác nhận \texttt{PR-AUC} giữ nguyên $0.1365$ so với $0.1367$ ở 23 biến).
+
+\subsection{Kết quả Lộ trình Mô hình \texorpdfstring{Cấp 0 $\to$ Cấp 4}{Cap 0 to Cap 4} trên CV và \texttt{Locked Test}}
+\Cref{tab:main_ladder} tổng hợp toàn bộ lộ trình 5 cấp độ. Trong kiểm chứng 4-fold Expanding-Window CV, \texttt{Random Forest (cost\_sensitive)} đạt hạng nhất (\texttt{PR-AUC} $= 0.1534 \pm 0.0250$, $F_2 = 0.3324 \pm 0.0252$; độ ổn định 5 seeds trên \texttt{Val} rất chặt: \texttt{PR-AUC} $= 0.1381 \pm 0.0013$).
+
+\begin{table}[H]
+\centering
+\caption{Tổng hợp hiệu năng lộ trình mô hình Cấp 0 $\to$ Cấp 4 trên 4-fold Expanding-Window CV và tập \texttt{Test} khóa kín (2025--2026, $23{,}951$ nến, $425$ sự kiện shock). In đậm: tốt nhất; gạch chân: thứ nhì.}
+\label{tab:main_ladder}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{clcccccc}
+\toprule
+Cấp & Mô hình / Cấu hình & CV \texttt{PR-AUC} $\uparrow$ & Test \texttt{PR-AUC} $\uparrow$ & Test $F_2$ $\uparrow$ & Test Brier $\downarrow$ & Ev. Recall $\uparrow$ & FA/Tuần $\downarrow$ \\
+\midrule
+0 & Statistical Rule Baseline & $0.0597 \pm 0.0105$ & 0.0383 & 0.1695 & --- & \textbf{0.7365} & 43.83 \\
+1 & Isolation Forest (Unsup.) & $0.0544 \pm 0.0071$ & 0.0337 & 0.1453 & --- & \underline{0.7153} & 39.64 \\
+1 & Local Outlier Factor (Unsup.) & $0.0499 \pm 0.0064$ & 0.0353 & 0.1418 & --- & 0.6871 & 36.97 \\
+2 & Decision Tree (Depth 4) & $0.0995 \pm 0.0140$ & 0.0765 & \underline{0.2424} & 0.1894 & \textbf{0.7365} & 16.75 \\
+2 & Logistic Regression & $0.1323 \pm 0.0266$ & 0.0812 & 0.2208 & 0.1348 & 0.4047 & 16.86 \\
+3 & LightGBM (\texttt{none + Platt}) & \underline{$0.1495 \pm 0.0212$} & \underline{0.0912} & \textbf{0.2482} & \underline{0.0336} & 0.5059 & 17.23 \\
+3 & RF (\texttt{cost\_sensitive + Platt}) & \textbf{$0.1534 \pm 0.0250$} & \textbf{0.0983} & 0.2409 & \textbf{0.0334} & 0.3835 & \underline{9.41} \\
+4 & RF Champion + EMA/Hysteresis & \textbf{$0.1534 \pm 0.0250$} & \textbf{0.0983} & 0.2200 & \textbf{0.0334} & 0.3694 & \textbf{3.46} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\textbf{Kiểm định ý nghĩa thống kê (Paired Block-Bootstrap, $N=1{,}000$, block = 32 nến):} Mô hình vô địch \texttt{RF (cost\_sensitive + Platt)} vượt trội có ý nghĩa thống kê trước toàn bộ các cấp thấp hơn trên tập \texttt{Test}: $\Delta\text{PR-AUC} = +0.0599$ so với Cấp 0 ($95\%\text{ CI }[0.0422, 0.0786]$, $p<0.001$), $+0.0646$ so với Cấp 1 Isolation Forest ($p<0.001$), $+0.0218$ so với Cấp 2 Decision Tree ($p<0.001$), $+0.0171$ so với Cấp 2 Logistic Regression ($p=0.008$), và $+0.0070$ so với Cấp 3 LightGBM ($p=0.040$). Thời gian cảnh báo sớm trung vị đạt \textbf{4.0 nến (60.0 phút)} trước cực trị giá ở tất cả các cấu hình.
+
+\subsection{Đối chứng Mất cân bằng, Hiệu chỉnh Xác suất \& Hậu xử lý Cấp 4}
+\Cref{tab:imbalance_cal} và \cref{fig:prog_cal} chỉ ra ba phát hiện kỹ thuật quan trọng:
+\begin{enumerate}[leftmargin=1.4em,itemsep=2pt]
+  \item \textbf{SMOTE suy giảm hiệu năng CV trên chuỗi thời gian:} Trên cả RF ($0.1534 \to 0.1483$) và LightGBM ($0.1495 \to 0.1445$), nội suy \texttt{SMOTE} \cite{chawla2002} tạo mẫu nhân tạo lệch phân phối chuỗi thời gian làm giảm \texttt{PR-AUC} trên CV, trong khi \texttt{cost\_sensitive} (RF) và \texttt{none} kết hợp tối ưu ngưỡng $F_2$ (LightGBM) đạt kết quả tốt nhất.
+  \item \textbf{Hiệu chỉnh Platt phục hồi độ tin cậy xác suất:} Do \texttt{class\_weight="balanced"} bóp méo xác suất hậu nghiệm về quanh $0.5$, \texttt{Brier Score} thô của RF lên tới $0.1541$ ($\text{ECE}=0.2934$) trên \texttt{Val-H2}. Hiệu chỉnh Platt fit thuần trên \texttt{Val-H1} giảm ngay $74.9\%$ \texttt{Brier Score} xuống $0.0387$ ($\text{ECE}=0.0076$, và đạt $0.0334$ trên \texttt{Test}) mà không làm mất thứ hạng \texttt{PR-AUC}.
+  \item \textbf{Bộ lọc Cấp 4 EMA + Schmitt-trigger Hysteresis:} Fit trên \texttt{Val-H2} ($\alpha=0.40$, $\theta_{\text{high}}=0.0984$, $\theta_{\text{confirm}}=0.0686$, $\theta_{\text{exit}}=0.0418$) giúp loại bỏ nhiễu nhấp nháy 1 nến và hợp nhất các đợt báo động liền kề, cắt giảm \textbf{63.3\%} báo động giả/tuần trên \texttt{Test} ($9.41 \to 3.46$, giảm $92.1\%$ so với Cấp 0) trong khi bảo toàn \textbf{96.3\%} \texttt{Event Recall} ($38.35\% \to 36.94\%$).
+\end{enumerate}
+
+\begin{table}[H]
+\centering
+\caption{Đối chứng 4 chiến lược xử lý mất cân bằng (cô lập hoàn toàn trong \texttt{Train}) trên CV và \texttt{Locked Test}.}
+\label{tab:imbalance_cal}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llccccc}
+\toprule
+Họ mô hình & Chiến lược mất cân bằng & CV \texttt{PR-AUC} $\uparrow$ & CV $F_2$ $\uparrow$ & Test \texttt{PR-AUC} $\uparrow$ & Test $F_2$ $\uparrow$ & Test Brier (thô) $\downarrow$ \\
+\midrule
+Random Forest & \texttt{none} & $0.1504 \pm 0.0289$ & $0.3254 \pm 0.0370$ & \underline{0.0988} & 0.2473 & \textbf{0.0333} \\
+Random Forest & \texttt{cost\_sensitive} & \textbf{$0.1534 \pm 0.0250$} & \underline{$0.3324 \pm 0.0252$} & 0.0983 & 0.2448 & 0.1267 \\
+Random Forest & \texttt{undersample} & \underline{$0.1513 \pm 0.0319$} & \textbf{$0.3336 \pm 0.0290$} & 0.0977 & \textbf{0.2506} & 0.0514 \\
+Random Forest & \texttt{smote} & $0.1483 \pm 0.0185$ & $0.3223 \pm 0.0380$ & \textbf{0.1041} & 0.2465 & 0.0450 \\
+\midrule
+LightGBM & \texttt{none} & $0.1495 \pm 0.0212$ & $0.3255 \pm 0.0309$ & 0.0912 & 0.2395 & \underline{0.0336} \\
+LightGBM & \texttt{cost\_sensitive} & $0.1482 \pm 0.0202$ & $0.3201 \pm 0.0386$ & 0.0927 & \underline{0.2472} & 0.1064 \\
+LightGBM & \texttt{undersample} & $0.1483 \pm 0.0226$ & $0.3239 \pm 0.0290$ & 0.0917 & 0.2458 & 0.0507 \\
+LightGBM & \texttt{smote} & $0.1445 \pm 0.0165$ & $0.3180 \pm 0.0446$ & 0.0963 & 0.2431 & 0.0368 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.96\textwidth]{model_progression_pr_curves.pdf}\\[4pt]
+  \includegraphics[width=0.96\textwidth]{calibration_reliability.pdf}
+  \caption{Trên: Đường cong Precision--Recall trên \texttt{Test} và so sánh CV vs. Test qua 5 cấp độ. Dưới: Đồ thị hiệu chỉnh xác suất (Reliability Diagram) cho thấy Platt Scaling khử lệch hoàn toàn cho \texttt{RF (cost\_sensitive)}.}
+  \label{fig:prog_cal}
+\end{figure}
+
+\section{Độ bền Concept Drift, Ablation, Slice, Giải thích \& Phân tích Lỗi (RQ3)}
+
+\subsection{Concept Drift, Feature Ablation \& Hard Slice Analysis}
+\Cref{fig:drift_tradeoff} cho thấy hiệu năng suy giảm dần theo thời gian do dịch chuyển chế độ thị trường (\texttt{PR-AUC} của RF giảm từ $0.190$ ở \texttt{2023H1} xuống $0.138$ ở \texttt{2024H2} và $0.098$ ở \texttt{Test 2025--2026} khi giá vàng bước vào chu kỳ tăng lịch sử lên $\$5{,}586$), song các mô hình phi tuyến vẫn duy trì khoảng cách vượt trội ổn định trên toàn bộ 5 cửa sổ thời gian.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.96\textwidth]{cv_concept_drift_folds.pdf}\\[4pt]
+  \includegraphics[width=0.82\textwidth]{level4_event_tradeoff.pdf}
+  \caption{Trên: Độ bền \texttt{PR-AUC} và $F_2$ qua 4 fold Expanding-Window CV sang \texttt{Test}. Dưới: Đánh đổi \texttt{Event Recall} vs. \texttt{False Alarms/Week} từ Cấp 0 đến Cấp 4 trên \texttt{Test}.}
+  \label{fig:drift_tradeoff}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Kết quả Leave-One-Group-Out Ablation Study và Hard Slice Analysis trên mô hình vô địch \texttt{RF (cost\_sensitive + Platt)}.}
+\label{tab:ablation_slice}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llccccc}
+\toprule
+Phân tích & Cấu hình / Lát cắt & Số biến / Sự kiện & CV \texttt{PR-AUC} & $\Delta$CV & Test \texttt{PR-AUC} & Ev. Rec (L3 / L4) \\
+\midrule
+\textit{Ablation} & Full (All 4 Groups) & 21 biến & \textbf{0.1534} & 0.0000 & 0.0983 & 0.384 / 0.369 \\
+\textit{Ablation} & $-$ \texttt{temporal\_session\_context} & 15 biến & 0.1135 & \textbf{$-$0.0399} & 0.0714 & 0.254 / --- \\
+\textit{Ablation} & $-$ \texttt{volatility\_multiscale} & 15 biến & 0.1346 & \underline{$-$0.0188} & 0.0823 & 0.421 / --- \\
+\textit{Ablation} & $-$ \texttt{tick\_volume\_dynamics} & 18 biến & 0.1450 & $-$0.0084 & 0.0988 & 0.398 / --- \\
+\textit{Ablation} & $-$ \texttt{price\_action\_momentum} & 15 biến & 0.1528 & $-$0.0006 & 0.0992 & 0.391 / --- \\
+\midrule
+\textit{Slice: Phiên} & \texttt{London\_NY\_Overlap} (12--16h) & 148 sự kiện & --- & --- & \textbf{0.1269} & 0.615 / \textbf{0.723} \\
+\textit{Slice: Phiên} & \texttt{Asian} (00--07h) & 151 sự kiện & --- & --- & 0.0970 & 0.311 / 0.225 \\
+\textit{Slice: Phiên} & \texttt{London} (07--12h) & \phantom{0}83 sự kiện & --- & --- & 0.0730 & 0.313 / 0.217 \\
+\textit{Slice: Onset} & $\text{Range}/\text{ATR}_{14} \ge P_{85}$ (Rule=0.073) & 179 sự kiện & --- & --- & \textbf{0.1312} & 0.492 / 0.425 \\
+\textit{Slice: Cụm} & \texttt{C\_Extended\_Cascade} & \phantom{0}68 sự kiện & --- & --- & --- & \textbf{0.500} / \textbf{0.471} \\
+\textit{Slice: Cụm} & \texttt{C\_Spike\_Reversion} & \phantom{0}67 sự kiện & --- & --- & --- & 0.433 / 0.403 \\
+\textit{Slice: Cụm} & \texttt{C\_Sharp\_Sustained} & 290 sự kiện & --- & --- & --- & 0.345 / 0.338 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\Cref{tab:ablation_slice} và \cref{fig:abl_slice} chứng minh sự hội tụ hoàn hảo giữa kiểm định thống kê TV1 và thực nghiệm mô hình TV4: \texttt{temporal\_session\_context} ($-0.0399$ CV PR-AUC) và \texttt{volatility\_multiscale} ($-0.0188$) là hai trụ cột dự báo mạnh nhất; \texttt{price\_action\_momentum} đóng góp cận biên ($-0.0006$ CV). Trên lát cắt khó \textit{Onset Slice} ($\text{Range}/\text{ATR} \ge 1.52$), mô hình đạt \texttt{PR-AUC} $0.1312$ --- cao hơn $+79.7\%$ so với baseline luật ($0.073$), chứng minh khả năng lọc shock thật khỏi giật râu giả. Đặc biệt, hệ thống bắt trúng cao nhất ở cụm rủi ro đuôi lớn nhất \texttt{C\_Extended\_Cascade} ($50.0\%$ L3 / $47.1\%$ L4) và đạt \texttt{Event Recall} $72.3\%$ trong khung \texttt{London\_NY\_Overlap}.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.96\textwidth]{ablation_feature_groups.pdf}\\[4pt]
+  \includegraphics[width=0.96\textwidth]{slice_analysis.pdf}
+  \caption{Trên: Leave-One-Group-Out Ablation trên CV và \texttt{Test}. Dưới: \texttt{Event Recall} theo phiên giao dịch UTC và theo 3 cụm hình thái shock của TV2.}
+  \label{fig:abl_slice}
+\end{figure}
+
+\subsection{Giải thích Mô hình (Decision Tree Rules + TreeSHAP) \& Phân tích Lỗi cận cảnh}
+Cây quyết định Cấp 2 (\texttt{max\_depth=4}) rút trích quy luật tường minh: rủi ro shock tăng mạnh ở khung giao thoa Âu--Mỹ ($-0.634 < \texttt{hour\_sin} \le 0.290$) khi hoạt động không cạn kiệt ($\texttt{vol\_zscore\_32} > -0.914$), hoặc ngoài khung giờ đó khi nến hiện tại đột phá cực trị ($\texttt{range\_atr\_14} > 1.933$). Phân tích \texttt{TreeSHAP} toàn cục (\cref{fig:shap_err}) hoàn toàn nhất quán: 5 biến dẫn dắt hàng đầu là \texttt{hour\_sin} ($0.0575$), \texttt{range\_atr\_14} ($0.0526$, $\rho=+0.978$), \texttt{atr\_14\_pct} ($0.0508$, $\rho=-0.903$), \texttt{hour\_cos} ($0.0480$) và \texttt{vol\_zscore\_32} ($0.0361$, $\rho=+0.941$).
+
+Phân tích lỗi cận cảnh 4 trường hợp tiêu biểu trên \texttt{Test} (\cref{fig:shap_err}) bóc tách rõ cơ chế thành công và giới hạn tự nhiên của dữ liệu thuần \texttt{OHLCV}:
+\begin{itemize}[leftmargin=1.4em,itemsep=2pt]
+  \item \textbf{Ca 1 \& 2 (TP cảnh báo sớm — \texttt{2025-08-22 13:00 UTC} \& \texttt{2025-12-22 12:00 UTC}):} Trước cú trượt thẳng đứng $+\$50$ ($M=12.5\,\text{ATR}, E=0.99$) và cú bứt phá $+\$17$ ($M=4.7\,\text{ATR}, E=1.00$), mô hình nhận diện rõ nền nén chặt ($\texttt{atr\_14\_pct}=0.08\%$) đi kèm đột biến volume ($\texttt{vol\_zscore} \ge 1.78$) đúng giờ mở cửa NY, cảnh báo trước trọn vẹn 60 phút.
+  \item \textbf{Ca 3 (FN bỏ sót — \texttt{2026-02-12 15:30 UTC}):} Trước cú sập bất ngờ $-\$180$ ($M=12.7\,\text{ATR}$), biểu đồ giá hoàn toàn yên tĩnh ($\texttt{range\_atr\_14}=0.51$, $\texttt{vol\_zscore}=0.52$) trên nền biến động đã cao ($\texttt{atr\_14\_pct}=0.27\%$), nên xác suất dự báo chỉ đạt $0.002$. Đây là giới hạn tự nhiên của dữ liệu chỉ có \texttt{OHLCV} trước các cú sốc tin tức bất ngờ không có dấu hiệu tích lũy trước.
+  \item \textbf{Ca 4 (FP báo động giả — \texttt{2025-01-29 13:00 UTC}):} Trạng thái biểu đồ giống hệt Ca 1 (nén giá + đột biến volume mở phiên NY đúng ngày FOMC), khiến mô hình kích hoạt ($p=0.263$), nhưng giá giằng co hẹp trong 60 phút chờ thông báo lãi suất cuối phiên ($M=1.1\,\text{ATR}, E=0.40$).
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.96\textwidth]{shap_global_summary.pdf}\\[4pt]
+  \includegraphics[width=0.96\textwidth]{error_analysis_candlesticks.pdf}
+  \caption{Trên: Tầm quan trọng và chiều tác động \texttt{TreeSHAP} toàn cục của mô hình vô địch RF trên \texttt{Test}. Dưới: Cận cảnh 4 trường hợp nến OHLC + xác suất dự báo (2 TP, 1 FN ngoại sinh, 1 FP ngày FOMC).}
+  \label{fig:shap_err}
+\end{figure}
+
+\section{Kết luận, Hạn chế \& Hướng Mở rộng}
+Dự án đã thiết lập thành công quy trình khai phá biến động sốc XAUUSD M15 có tính tái lập hoàn toàn ($19/19$ unit test kiểm chứng chống rò rỉ tương lai và bất biến thang giá, 3 notebook thực thi đầy đủ và 1 công cụ replay tương tác ngoại tuyến \texttt{demo/shock\_timeline\_demo.html}). Kết quả chứng minh mô hình phi tuyến có giám sát kết hợp hiệu chỉnh xác suất Platt và bộ lọc trễ EMA/Hysteresis Cấp 4 vừa nâng \texttt{PR-AUC} gấp $2.57\times$ baseline luật thống kê ($p<0.001$), vừa cắt giảm $92.1\%$ tần suất báo động giả/tuần so với Cấp 0 mà vẫn bắt trúng tốt nhất nhóm shock trượt dây chuyền rủi ro cao nhất.
+
+\textbf{Hạn chế \& Hướng mở rộng:} Do chỉ khai thác dữ liệu giá--tick volume \texttt{OHLCV} khung M15, các cú shock thuần tin tức ngoại sinh không có pha nén trước (Ca 3) hoặc trạng thái chờ tin vĩ mô (Ca 4) vẫn là giới hạn tự nhiên, đồng thời hiện tượng Concept Drift làm giảm mức \texttt{PR-AUC} tuyệt đối trên giai đoạn 2025--2026. Hai hướng mở rộng trực tiếp có tác động cao nhất là: (i) tích hợp lịch công bố kinh tế vĩ mô (CPI, NFP, FOMC) và chỉ số liên thị trường (DXY, lợi suất US10Y); và (ii) triển khai cơ chế tái huấn luyện cuốn chiếu định kỳ (\textit{rolling retraining}) theo quý để thích nghi với Concept Drift.
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}

@@ -1,0 +1,206 @@
+{
+  "champion_family": "RF",
+  "base_value": 0.49978,
+  "cases": [
+    {
+      "case_id": "TP_1_Extended_Cascade",
+      "title": "Case 1 (TP): Early Cascade Detection",
+      "test_row_index": 14425,
+      "timestamp_utc": "2025-08-22 13:00:00+00:00",
+      "session": "London_NY_Overlap",
+      "cluster_name": "C_Extended_Cascade",
+      "y_shock": 1,
+      "alert_l4": 1,
+      "prob_champ_cal": 0.2261,
+      "fwd_magnitude_atr": 12.492,
+      "fwd_efficiency": 0.993,
+      "top_shap_drivers": [
+        {
+          "feature": "hour_cos",
+          "value": -0.9659,
+          "shap": 0.0917
+        },
+        {
+          "feature": "hour_sin",
+          "value": -0.2588,
+          "shap": 0.0547
+        },
+        {
+          "feature": "is_overlap",
+          "value": 1.0,
+          "shap": 0.04
+        },
+        {
+          "feature": "range_atr_14",
+          "value": 1.3514,
+          "shap": 0.0381
+        },
+        {
+          "feature": "vol_zscore_32",
+          "value": 1.7785,
+          "shap": 0.0379
+        },
+        {
+          "feature": "atr_14_pct",
+          "value": 0.0823,
+          "shap": 0.0227
+        },
+        {
+          "feature": "rolling_std_ret_8",
+          "value": 0.0005,
+          "shap": 0.0186
+        }
+      ]
+    },
+    {
+      "case_id": "TP_2_Sharp_Sustained",
+      "title": "Case 2 (TP): Early Sharp Breakout",
+      "test_row_index": 19993,
+      "timestamp_utc": "2025-12-22 12:00:00+00:00",
+      "session": "London_NY_Overlap",
+      "cluster_name": "C_Sharp_Sustained",
+      "y_shock": 1,
+      "alert_l4": 1,
+      "prob_champ_cal": 0.2066,
+      "fwd_magnitude_atr": 4.696,
+      "fwd_efficiency": 1.0,
+      "top_shap_drivers": [
+        {
+          "feature": "hour_cos",
+          "value": -1.0,
+          "shap": 0.113
+        },
+        {
+          "feature": "hour_sin",
+          "value": 0.0,
+          "shap": 0.0542
+        },
+        {
+          "feature": "vol_zscore_32",
+          "value": 2.1735,
+          "shap": 0.0506
+        },
+        {
+          "feature": "range_atr_14",
+          "value": 1.807,
+          "shap": 0.0462
+        },
+        {
+          "feature": "is_overlap",
+          "value": 1.0,
+          "shap": 0.0303
+        },
+        {
+          "feature": "rolling_std_ret_8",
+          "value": 0.0004,
+          "shap": 0.0227
+        },
+        {
+          "feature": "vol_tod_ratio",
+          "value": 10.167,
+          "shap": -0.0179
+        }
+      ]
+    },
+    {
+      "case_id": "FN_Missed_Exogenous",
+      "title": "Case 3 (FN): Missed Sudden Shock",
+      "test_row_index": 23114,
+      "timestamp_utc": "2026-02-12 15:30:00+00:00",
+      "session": "London_NY_Overlap",
+      "cluster_name": "C_Extended_Cascade",
+      "y_shock": 1,
+      "alert_l4": 0,
+      "prob_champ_cal": 0.0016,
+      "fwd_magnitude_atr": 12.705,
+      "fwd_efficiency": 0.513,
+      "top_shap_drivers": [
+        {
+          "feature": "hour_sin",
+          "value": -0.7934,
+          "shap": -0.1301
+        },
+        {
+          "feature": "atr_14_pct",
+          "value": 0.2691,
+          "shap": -0.0949
+        },
+        {
+          "feature": "range_atr_14",
+          "value": 0.5117,
+          "shap": -0.0884
+        },
+        {
+          "feature": "hour_cos",
+          "value": -0.6088,
+          "shap": -0.0607
+        },
+        {
+          "feature": "rolling_std_ret_32",
+          "value": 0.0013,
+          "shap": -0.0347
+        },
+        {
+          "feature": "rolling_std_ret_8",
+          "value": 0.002,
+          "shap": -0.0272
+        },
+        {
+          "feature": "vol_zscore_32",
+          "value": 0.5238,
+          "shap": -0.0113
+        }
+      ]
+    },
+    {
+      "case_id": "FP_False_Alarm",
+      "title": "Case 4 (FP): False Alarm / Quick Reversion",
+      "test_row_index": 1696,
+      "timestamp_utc": "2025-01-29 13:00:00+00:00",
+      "session": "London_NY_Overlap",
+      "cluster_name": "None",
+      "y_shock": 0,
+      "alert_l4": 1,
+      "prob_champ_cal": 0.2629,
+      "fwd_magnitude_atr": 1.12,
+      "fwd_efficiency": 0.403,
+      "top_shap_drivers": [
+        {
+          "feature": "hour_cos",
+          "value": -0.9659,
+          "shap": 0.0797
+        },
+        {
+          "feature": "vol_zscore_32",
+          "value": 2.6022,
+          "shap": 0.0598
+        },
+        {
+          "feature": "range_atr_14",
+          "value": 1.5539,
+          "shap": 0.049
+        },
+        {
+          "feature": "hour_sin",
+          "value": -0.2588,
+          "shap": 0.0424
+        },
+        {
+          "feature": "is_overlap",
+          "value": 1.0,
+          "shap": 0.0389
+        },
+        {
+          "feature": "atr_14_pct",
+          "value": 0.0752,
+          "shap": 0.0264
+        },
+        {
+          "feature": "rolling_std_ret_8",
+          "value": 0.0002,
+          "shap": 0.0255
+        }
+      ]
+    }
+  ]
+}

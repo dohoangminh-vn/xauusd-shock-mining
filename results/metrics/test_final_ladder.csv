@@ -1,0 +1,9 @@
+level,model_key,cv_model_key,display_name,threshold,pr_auc,roc_auc,f2,f1,recall,precision,brier_score,alert_rate_pct,tp,fp,fn,tn,n_true_events,n_detected_events,event_recall,n_alert_episodes,n_false_alarm_episodes,active_weeks,false_alarms_per_week,median_lead_time_bars,median_lead_time_min,mean_lead_time_bars
+0,L0_Rule_Baseline,L0_Rule_Baseline,L0: Statistical Rule Baseline,-0.0588,0.0383,0.5429,0.1695,0.0801,0.6604,0.0426,,55.221,564,12662,290,10435,425,313,0.7365,2552,2282,52.07,43.828,4.0,60.0,4.13
+1,L1_Isolation_Forest,L1_Isolation_Forest,L1: Isolation Forest (Unsup.),-0.0399,0.0337,0.4913,0.1453,0.0675,0.6265,0.0357,,62.62,535,14463,319,8634,425,304,0.7153,2316,2064,52.07,39.641,4.0,60.0,4.1
+1,L1_LOF,L1_LOF,L1: Local Outlier Factor (Unsup.),-0.41739,0.0353,0.4889,0.1418,0.0657,0.6241,0.0347,,64.189,533,14841,321,8256,425,292,0.6871,2157,1925,52.07,36.971,4.0,60.0,4.18
+2,L2_Decision_Tree,L2_Decision_Tree,L2: Decision Tree (Depth 4),0.53131,0.0765,0.7061,0.2424,0.122,0.7096,0.0667,0.18938,37.919,606,8476,248,14621,425,313,0.7365,1150,872,52.07,16.748,4.0,60.0,4.24
+2,L2_Logistic_Regression,L2_Logistic_Regression,L2: Logistic Regression,0.55165,0.0812,0.6937,0.2208,0.1415,0.3525,0.0886,0.13477,14.191,301,3098,553,19999,425,172,0.4047,1040,878,52.07,16.863,4.0,60.0,4.13
+3,L3_RF_best,L3_RF_cost_sensitive,L3: Random Forest (cost_sensitive + platt),0.05964,0.0983,0.7361,0.2409,0.1626,0.3548,0.1055,0.03341,11.991,303,2569,551,20528,425,163,0.3835,641,490,52.07,9.411,4.0,60.0,4.2
+3,L3_LGBM_best,L3_LGBM_none,L3: LightGBM (none + platt),0.05258,0.0912,0.7276,0.2482,0.1482,0.4508,0.0887,0.03355,18.12,385,3955,469,19142,425,215,0.5059,1095,897,52.07,17.228,4.0,60.0,4.14
+4,L4_Best_PostProcessed,L3_RF_cost_sensitive,L4: RF (cost_sensitive+platt) + Hysteresis,0.0984,0.0983,0.7361,0.22,0.1443,0.3384,0.0917,0.03341,13.156,289,2862,565,20235,425,157,0.3694,314,180,52.07,3.457,4.0,60.0,4.09

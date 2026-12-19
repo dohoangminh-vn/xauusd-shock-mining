@@ -1,0 +1,6 @@
+ablation_setting,dropped_group,n_features,cv_pr_auc_mean,cv_pr_auc_std,cv_f2_mean,pr_auc,f2,event_recall,false_alarms_per_week,delta_pr_auc,delta_f2,delta_cv_pr_auc
+Full (All 4 Groups),none,21,0.1534,0.025,0.3324,0.0983,0.2409,0.3835,9.411,0.0,0.0,0.0
+Drop volatility_multiscale,volatility_multiscale,15,0.1346,0.0171,0.3154,0.0823,0.2465,0.7176,16.114,-0.016,0.0056,-0.0188
+Drop price_action_momentum,price_action_momentum,15,0.1528,0.0267,0.3351,0.0992,0.2427,0.4259,10.794,0.0009,0.0018,-0.0006
+Drop tick_volume_dynamics,tick_volume_dynamics,18,0.145,0.0283,0.3327,0.0988,0.2421,0.4118,10.198,0.0005,0.0012,-0.0084
+Drop temporal_session_context,temporal_session_context,15,0.1135,0.0224,0.2783,0.0714,0.2089,0.4588,27.618,-0.0269,-0.032,-0.0399

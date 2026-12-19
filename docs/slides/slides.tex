@@ -1,0 +1,188 @@
+\documentclass[aspectratio=169,10pt]{beamer}
+
+\usetheme[nofirafonts]{metropolis}
+\usepackage{fontspec}
+\setsansfont{Arial}
+\setmonofont{Consolas}[Scale=0.85]
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{graphicx}
+
+\metroset{background=light,block=fill,progressbar=frametitle}
+\graphicspath{{../../results/figures/}}
+
+\title{Phát hiện sớm Biến động Sốc (XAUUSD M15)}
+\subtitle{Khai phá dữ liệu, Phân loại Hình thái \& Mô hình hóa Chống rò rỉ}
+\author{Đỗ Hoàng Minh (24022399) $\cdot$ Vũ Thế Anh (24022261) \\ Nguyễn Tiến Ngọc Khánh (24022363) $\cdot$ Hoàng Tuấn Anh (24022249)}
+\date{Phân tích và Khai phá dữ liệu — 2026}
+
+\begin{document}
+
+\maketitle
+
+\begin{frame}{1. Bài toán \& 3 Câu hỏi Nghiên cứu}
+\small
+\textbf{Thách thức cốt lõi trên chuỗi thời gian vàng giao ngay (XAUUSD M15):}
+\begin{itemize}
+  \item \textbf{Đuôi dày \& Mất cân bằng nặng:} Sự kiện shock kéo dài chỉ chiếm $\approx 3.6\text{--}4.3\%$.
+  \item \textbf{Chi phí bất đối xứng:} Bỏ sót shock (FN) rủi ro lớn; giật râu hồi nhanh (FP) gây nhiễu.
+  \item \textbf{Concept Drift:} Giá tăng $3.46\times$ (2021--2026) $\Rightarrow$ bắt buộc đặc trưng bất biến thang giá.
+\end{itemize}
+\begin{block}{3 Câu hỏi Nghiên cứu (RQ1--RQ3)}
+\begin{enumerate}
+  \item \textbf{RQ1:} Quy luật đuôi dày, phiên UTC, kiểm định thống kê \& phân cụm hình thái shock?
+  \item \textbf{RQ2:} Từng bậc cải tiến mô hình (Cấp 0 $\to$ 4) tăng hiệu năng nến \& sự kiện bao nhiêu?
+  \item \textbf{RQ3:} Độ bền Concept Drift, nhóm đặc trưng quyết định (Ablation, SHAP) \& phân tích lỗi?
+\end{enumerate}
+\end{block}
+\end{frame}
+
+\begin{frame}{2. Kiểm toán Dữ liệu Ngày 1 \& Chia tập Không rò rỉ}
+\textbf{Dữ liệu Kaggle (\texttt{XAU\_1m\_data.csv}, $6.82$M dòng) $\xrightarrow{\text{UTC + M1}\to\text{M15}}$ $119{,}629$ nến ($11.14\,\text{MB}$):}
+\begin{itemize}
+  \item Xác minh múi giờ MT4 \texttt{Europe/Helsinki} $\to$ \texttt{UTC} ($0$ mốc mơ hồ).
+  \item Phát hiện đứt dữ liệu \textbf{32 ngày ($776\,\text{h}$, 09--10/2025)} $\Rightarrow$ gắn cờ tổng quát \texttt{is\_gap\_boundary} ($\ge 45\,\text{m}$).
+\end{itemize}
+\vspace{4pt}
+\centering
+\small
+\begin{tabular}{llrrr}
+\toprule
+Tập dữ liệu & Khoảng thời gian (UTC) & Số nến M15 & Tỷ lệ (\%) & Sự kiện Shock \\
+\midrule
+\texttt{Train} & 2021-01-03 $\to$ 2023-12-31 & 70{,}792 & 59.18 & 1{,}438 (4.34\%) \\
+\texttt{Val} (H1 cal / H2 tune) & 2024-01-01 $\to$ 2024-12-31 & 23{,}738 & 19.84 & 470 (4.13\%) \\
+\texttt{Test} (khóa kín 1 lần) & 2025-01-01 $\to$ 2026-02-27 & 25{,}099 & 20.98 & 425 (3.57\%) \\
+\bottomrule
+\end{tabular}
+\end{frame}
+
+\begin{frame}{3. RQ1 — Đuôi dày Cực đoan \& Tụ cụm Biến động (\texttt{Train})}
+\footnotesize
+\textbf{Đuôi dày:} $\text{Excess Kurtosis}=\mathbf{56.05}$, $P(|z|>5)=0.333\%$ ($\approx 5{,}800\times$ Gaussian). \quad
+\textbf{Tụ cụm:} $\text{ACF}(1)$ của $\text{Range}/\text{ATR}_{14}=\mathbf{+0.408}$, lặp đỉnh chu kỳ 23h tại \textbf{lag 92} ($+0.342$).
+\vspace{2pt}
+\begin{center}
+\includegraphics[height=0.33\textheight]{eda_fat_tails_qq.pdf}\\[1pt]
+\includegraphics[height=0.33\textheight]{eda_volatility_acf.pdf}
+\end{center}
+\end{frame}
+
+\begin{frame}{4. RQ1 — Bất đối xứng Phiên UTC \& Cơ chế Nén $\to$ Bùng nổ}
+\begin{columns}[T]
+  \begin{column}{0.54\textwidth}
+    \includegraphics[width=\textwidth]{eda_session_heatmap.pdf}
+    \footnotesize \texttt{London\_NY\_Overlap} (12--16 UTC): shock cao nhất \textbf{7.41\%} (gấp $8.1\times$ khung \texttt{New\_York} $0.91\%$, $\chi^2=743.9, p<10^{-158}$).
+  \end{column}
+  \begin{column}{0.44\textwidth}
+    \includegraphics[width=\textwidth]{eda_effect_sizes.pdf}
+    \footnotesize \textbf{Mann--Whitney U + Cliff's $\delta$:} \texttt{range\_atr} ($+0.360$), \texttt{vol\_zscore} ($+0.307$) dương mạnh trên nền \texttt{atr\_14\_pct} ($-0.235$) đang nén thấp.
+  \end{column}
+\end{columns}
+\end{frame}
+
+\begin{frame}{5. RQ1 — Nhãn Chống tự chứng minh \& 3 Hình thái Shock (TV2)}
+\footnotesize Nhãn $[t+1, t+4]$: $M_{t,4} \ge 3.4738\,\text{ATR}$ ($P_{95}$ trên \texttt{Train}) và $E_{t,4} \ge 0.50$. \textbf{K-Means $K=3$} ($\text{Silhouette}=0.3602$, $\text{DB}=1.1054$):
+\begin{center}
+  \includegraphics[height=0.52\textheight]{unsupervised_morphology_profiles.pdf}
+\end{center}
+\footnotesize \textbf{3 cụm:} \texttt{C\_Sharp\_Sustained} ($61.6\%$, Eff $0.90$, Rev $0.03$) $|$ \texttt{C\_Spike\_Reversion} ($20.6\%$, Rev $43.7\%$) $|$ \texttt{C\_Extended\_Cascade} ($17.8\%$, Range $11.59\,\text{ATR}$, rủi ro đuôi lớn nhất).
+\end{frame}
+
+\begin{frame}{6. RQ2 — 4 Nhóm Đặc trưng Nhân quả \& Chọn lọc trên \texttt{Train} (TV3)}
+\begin{columns}[T]
+  \begin{column}{0.38\textwidth}
+    \small
+    \textbf{23 $\to$ 21 biến} (kiểm chứng $0$ rò rỉ tương lai \& bất biến $3\times$ thang giá):
+    \begin{enumerate}
+      \item Biến động đa cửa sổ (6)
+      \item Cấu trúc nến \& Động lượng (6)
+      \item Động lực Tick Volume (3)
+      \item Ngữ cảnh thời gian/phiên (6)
+    \end{enumerate}
+    \vspace{4pt}
+    Spearman ($|\rho|>0.90$) loại đúng 2 biến thừa: \texttt{vol\_ratio\_32} \& \texttt{parkinson\_vol\_16}.
+  \end{column}
+  \begin{column}{0.60\textwidth}
+    \includegraphics[width=\textwidth]{features_correlation_mi.pdf}
+  \end{column}
+\end{columns}
+\end{frame}
+
+\begin{frame}{7. RQ2 — Lộ trình Mô hình Hóa Tăng tiến Cấp 0 $\to$ Cấp 4 (TV4)}
+\centering
+\resizebox{0.96\textwidth}{!}{%
+\begin{tabular}{clcccccc}
+\toprule
+Cấp & Mô hình & CV \texttt{PR-AUC} $\uparrow$ & Test \texttt{PR-AUC} $\uparrow$ & Test $F_2$ $\uparrow$ & Brier $\downarrow$ & Ev. Rec $\uparrow$ & FA/Wk $\downarrow$ \\
+\midrule
+0 & Statistical Rule Baseline & $0.0597 \pm 0.0105$ & 0.0383 & 0.1695 & --- & \textbf{0.737} & 43.83 \\
+1 & Isolation Forest (Unsup.) & $0.0544 \pm 0.0071$ & 0.0337 & 0.1453 & --- & 0.715 & 39.64 \\
+2 & Decision Tree (Depth 4) & $0.0995 \pm 0.0140$ & 0.0765 & 0.2424 & 0.1894 & \textbf{0.737} & 16.75 \\
+2 & Logistic Regression & $0.1323 \pm 0.0266$ & 0.0812 & 0.2208 & 0.1348 & 0.405 & 16.86 \\
+3 & LightGBM (\texttt{none+Platt}) & $0.1495 \pm 0.0212$ & 0.0912 & \textbf{0.2482} & 0.0336 & 0.506 & 17.23 \\
+3 & \textbf{RF (\texttt{cost\_sens.+Platt})} & \textbf{$0.1534 \pm 0.0250$} & \textbf{0.0983} & 0.2409 & \textbf{0.0334} & 0.384 & 9.41 \\
+4 & \textbf{RF + EMA/Hysteresis} & \textbf{$0.1534 \pm 0.0250$} & \textbf{0.0983} & 0.2200 & \textbf{0.0334} & 0.369 & \textbf{3.46} \\
+\bottomrule
+\end{tabular}}
+\vspace{3pt}
+\includegraphics[height=0.39\textheight]{model_progression_pr_curves.pdf}
+\end{frame}
+
+\begin{frame}{8. RQ2 — Hiệu chỉnh Platt (-74.9\% Brier) \& Lọc Hậu xử lý Cấp 4 (-63.3\% FA)}
+\begin{columns}[T]
+  \begin{column}{0.52\textwidth}
+    \includegraphics[width=\textwidth]{calibration_reliability.pdf}
+    \footnotesize Platt trên \texttt{Val-H1} khử lệch \texttt{class\_weight}: Brier $0.1541 \to \mathbf{0.0387}$ (\texttt{Val-H2}), $\mathbf{0.0334}$ (\texttt{Test}).
+  \end{column}
+  \begin{column}{0.46\textwidth}
+    \includegraphics[width=\textwidth]{level4_event_tradeoff.pdf}
+    \footnotesize \textbf{Cấp 4 Hysteresis:} Giảm \textbf{63.3\%} FA/Tuần ($9.41 \to \mathbf{3.46}$), giữ \textbf{96.3\%} Event Recall, Lead Time trung vị \textbf{60 phút}.
+  \end{column}
+\end{columns}
+\end{frame}
+
+\begin{frame}{9. RQ3 — Độ bền Concept Drift \& Ablation 4 Nhóm Đặc trưng}
+\begin{columns}[T]
+  \begin{column}{0.50\textwidth}
+    \includegraphics[width=\textwidth]{cv_concept_drift_folds.pdf}
+    \footnotesize RF dẫn đầu ổn định trên cả 4 fold CV và \texttt{Test} ($p<0.001$ vs L0/L1/DT, $p=0.008$ vs LR, $p=0.040$ vs LGBM).
+  \end{column}
+  \begin{column}{0.48\textwidth}
+    \includegraphics[width=\textwidth]{ablation_feature_groups.pdf}
+    \footnotesize \texttt{temporal\_session\_context} ($-0.040$ CV) và \texttt{volatility\_multiscale} ($-0.019$) đóng góp mạnh nhất; \texttt{price\_action} cận biên ($-0.0006$).
+  \end{column}
+\end{columns}
+\end{frame}
+
+\begin{frame}{10. RQ3 — Slice Analysis \& Giải thích TreeSHAP}
+\begin{columns}[T]
+  \begin{column}{0.49\textwidth}
+    \includegraphics[width=\textwidth]{slice_analysis.pdf}
+    \footnotesize \textbf{Điểm mạnh:} Bắt trúng cao nhất ở cụm rủi ro nhất \texttt{C\_Extended\_Cascade} (\textbf{50.0\%} L3 / \textbf{47.1\%} L4) và \texttt{LDN--NY} (\textbf{72.3\%} L4); vượt $+79.7\%$ Cấp 0 trên \textit{Onset Slice}.
+  \end{column}
+  \begin{column}{0.49\textwidth}
+    \includegraphics[width=\textwidth]{shap_global_summary.pdf}
+    \footnotesize \textbf{Cơ chế học được:} Giờ giao thoa + \texttt{atr\_14\_pct} thấp ($\rho=-0.90$) + \texttt{range\_atr\_14} mở rộng ($\rho=+0.98$) + \texttt{vol\_zscore} tăng ($\rho=+0.94$).
+  \end{column}
+\end{columns}
+\end{frame}
+
+\begin{frame}{11. RQ3 — Error Analysis Cận cảnh trên \texttt{Locked Test}}
+\centering
+\includegraphics[height=0.68\textheight]{error_analysis_candlesticks.pdf}\\
+\scriptsize \textbf{Ca 1--2 (TP):} Báo sớm 60 phút trước cú trượt $+\$50$ ($12.5\,\text{ATR}$). \textbf{Ca 3 (FN):} Sập đột ngột $-\$180$ từ nền yên tĩnh (giới hạn thuần \texttt{OHLCV}). \textbf{Ca 4 (FP):} Nén giá sáng ngày FOMC chờ tin lãi suất.
+\end{frame}
+
+\begin{frame}{12. Kết luận, Hạn chế \& Hướng Mở rộng}
+\begin{block}{Đóng góp chính}
+\begin{itemize}
+  \item Quy trình khai phá chuỗi thời gian tài chính chống rò rỉ, bất biến thang giá và tái lập $100\%$ ($19/19$ unit test, 3 notebook thực thi đầy đủ, demo tương tác \texttt{shock\_timeline\_demo.html}).
+  \item Phát hiện 3 hình thái shock không giám sát \& chứng minh cơ chế nén $\to$ bùng nổ hội tụ qua cả thống kê (TV1), Ablation và TreeSHAP (TV4).
+  \item Lộ trình Cấp 0 $\to$ 4 tăng \texttt{PR-AUC} $2.57\times$, giảm $74.9\%$ Brier và giảm $92.1\%$ báo động giả/tuần so với baseline luật.
+\end{itemize}
+\end{block}
+\textbf{Hạn chế \& Mở rộng:} Thiếu lịch tin vĩ mô (CPI/NFP/FOMC) và biến liên thị trường (DXY, US10Y); cần tái huấn luyện cuốn chiếu theo quý để thích nghi Concept Drift.
+\end{frame}
+
+\end{document}

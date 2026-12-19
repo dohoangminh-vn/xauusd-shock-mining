@@ -1,0 +1,20 @@
+{
+  "champion_family": "RF",
+  "champion_cv_key": "L3_RF_cost_sensitive",
+  "champion_l3_key": "L3_RF_best",
+  "champion_strategy": "cost_sensitive",
+  "champion_calibration": "platt",
+  "theta_star_f2": 0.05963758810248452,
+  "best_rf_key": "L3_RF_cost_sensitive",
+  "best_rf_strategy": "cost_sensitive",
+  "best_rf_calibration": "platt",
+  "best_lgbm_key": "L3_LGBM_none",
+  "best_lgbm_strategy": "none",
+  "best_lgbm_calibration": "platt",
+  "l4_ema_alpha": 0.4,
+  "l4_threshold_high": 0.0984,
+  "l4_threshold_confirm": 0.06858,
+  "l4_threshold_exit": 0.04175,
+  "scale_pos_weight_train": 22.041212534059945,
+  "elapsed_seconds": 101.0
+}
