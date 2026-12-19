@@ -1,0 +1,26 @@
+# Core data manipulation & numerical computing
+numpy>=1.26.0,<3.0.0
+pandas>=2.2.0,<3.1.0
+pyarrow>=15.0.0
+tzdata>=2024.1
+
+# Statistical testing & time-series diagnostics
+scipy>=1.12.0
+statsmodels>=0.14.1
+
+# Machine learning, imbalance handling & explainability
+scikit-learn>=1.4.0
+lightgbm>=4.3.0
+imbalanced-learn>=0.12.0
+shap>=0.45.0
+
+# Publication-quality visualization
+matplotlib>=3.8.0
+seaborn>=0.13.2
+
+# Data acquisition, notebooks & testing
+kaggle>=1.6.17
+six>=1.16.0
+jupyter>=1.0.0
+ipykernel>=6.29.0
+pytest>=8.0.0
