@@ -2,193 +2,128 @@
 
 > **Môn học:** Phân tích và Khai phá dữ liệu (Data Analysis & Data Mining)  
 > **Đề tài:** Khai phá dữ liệu, phân loại hình thái và phát hiện sớm biến động sốc (*Price Shock*) trên chuỗi thời gian XAUUSD (M15)  
-> **Quy mô:** 4 thành viên | **Thời lượng:** 10 ngày | **Repository:** https://github.com/dohoangminh-vn/xauusd-shock-mining
+> **Quy mô:** 4 thành viên | **Trạng thái:** Hoàn thành trọn vẹn pipeline, kiểm chứng, báo cáo LaTeX, slide bảo vệ & demo tương tác  
+> **Repository:** https://github.com/dohoangminh-vn/xauusd-shock-mining
 
 ---
 
 ## 1. Tổng quan & Câu hỏi nghiên cứu
 
-Thị trường vàng giao ngay (**XAUUSD**) thường xuyên xuất hiện các cú **biến động sốc (Price Shock)** — những nhịp dịch chuyển giá cực đoan trong thời gian ngắn với phân phối đuôi dày (*fat-tailed*), mất cân bằng lớp nghiêm trọng (~2–5%), tự tương quan thời gian mạnh và dịch chuyển phân phối (*Concept Drift*) qua các chế độ thị trường.
+Thị trường vàng giao ngay (**XAUUSD**) thường xuyên xuất hiện các cú **biến động sốc (Price Shock)** — những nhịp trượt giá cực đoan trong thời gian ngắn với phân phối đuôi dày (*fat-tailed*, `Excess Kurtosis = 56.05`), mất cân bằng lớp nghiêm trọng (`3.57–4.34%`), tự tương quan biến động mạnh (`ACF(1) = +0.408`) và dịch chuyển phân phối (*Concept Drift*, giá vàng tăng `3.46×` chỉ riêng 2021–2026 từ `$1,616.70` lên `$5,586.02`).
 
-Dự án xây dựng một hệ thống khai phá dữ liệu chuỗi thời gian đa tầng theo quy trình **CRISP-DM**, tập trung trả lời **3 câu hỏi nghiên cứu (Research Questions)**:
+Dự án triển khai quy trình **CRISP-DM** tái lập 100% nhằm trả lời **3 câu hỏi nghiên cứu**:
+1. **RQ1 — EDA, Kiểm định thống kê & Hình thái Shock:** Quy luật đuôi dày, tụ cụm biến động, bất đối xứng phiên giao dịch UTC (`Kruskal–Wallis`, `Chi-square`), xếp hạng đặc trưng nhân quả (`Mann–Whitney U` + Cliff's Delta + BH-FDR) và phân cụm hình thái shock không giám sát (`K-Means`, `Ward HC`, `GMM`).
+2. **RQ2 — Lộ trình mô hình hóa tăng tiến 5 cấp độ (Cấp 0 → Cấp 4):** Định lượng mức cải thiện thực chất từ *Rule Baseline* → *Unsupervised Anomaly* (`Isolation Forest`, `LOF`) → *Interpretable* (`Decision Tree`, `Logistic Regression`) → *Nonlinear + Imbalance Benchmark + Out-of-Sample Platt Calibration + $F_2$ Threshold* (`Random Forest`, `LightGBM`) → *Hậu xử lý sự kiện nhân quả EMA + Schmitt-trigger Hysteresis*.
+3. **RQ3 — Độ bền Concept Drift, Giải thích & Phân tích lỗi:** Đánh giá qua 4-fold `Expanding-Window Temporal CV`, `Leave-One-Group-Out Ablation`, `Hard Slice Analysis`, bộ luật `IF–THEN`, `TreeSHAP` và `Error Analysis` cận cảnh 4 ca điển hình trên `Locked Test`.
 
-1. **RQ1 — Khai phá quy luật & Hình thái Shock (EDA & Unsupervised Discovery):**  
-   Các sự kiện shock trên XAUUSD M15 phân bố ra sao theo phiên giao dịch UTC (*Á, Âu, Giao thoa Âu–Mỹ, Mỹ*) và thứ trong tuần? Khi phân cụm không giám sát (`K-Means`, `Hierarchical/GMM`), các cú shock có tách thành các **hình thái đặc trưng rõ rệt** (*Flash Spike*, *Sustained Trend Shock*, *Two-Sided Chop*) hay không? Những đặc trưng nhân quả nào khác biệt có ý nghĩa thống kê lớn nhất (`Mann–Whitney U` + *Effect Size* + hiệu chỉnh đa kiểm định)?
-2. **RQ2 — Lộ trình mô hình hóa tăng tiến trên dữ liệu mất cân bằng:**  
-   Khi tiến triển qua 5 cấp độ (*Cấp 0: Rule Baseline* → *Cấp 1: Unsupervised Anomaly `Isolation Forest` / `LOF`* → *Cấp 2: Interpretable `Decision Tree` / `Logistic Regression`* → *Cấp 3: Nonlinear `Random Forest` / `LightGBM` + đối chứng xử lý mất cân bằng + hiệu chỉnh xác suất + tối ưu ngưỡng $F_2$* → *Cấp 4: Hậu xử lý cảnh báo cấp sự kiện*), từng bước cải tiến mang lại mức tăng thực chất bao nhiêu trên cả chỉ số **cấp nến** (`PR-AUC`, `F2`) lẫn **cấp sự kiện** (`Event Recall`, `False Alarms / Week`, `Detection Lead Time`)?
-3. **RQ3 — Độ bền theo thời gian, Giải thích mô hình & Phân tích lỗi:**  
-   Hiệu năng mô hình biến động ra sao dưới cơ chế `Expanding-Window Temporal CV` trước hiện tượng Concept Drift? Nhóm đặc trưng nào thực sự đóng góp tín hiệu (`Ablation Study`, bộ luật `IF–THEN` từ `Decision Tree`, `SHAP`), và mô hình thất bại trong những kịch bản nào trên `Test` (`Slice Analysis` & `Error Analysis`)?
-
-Chi tiết đề cương đầy đủ xem tại [`project_spec.md`](project_spec.md).
-
----
-
-## 2. Bộ dữ liệu đã chốt & Kết quả kiểm toán Ngày 1
-
-- **Nguồn dữ liệu (Kaggle):** [`novandraanugrah/xauusd-gold-price-historical-data-2004present`](https://www.kaggle.com/datasets/novandraanugrah/xauusd-gold-price-historical-data-2004present)  
-- **Giấy phép:** `CC0-1.0` | **Nguồn gốc:** MetaTrader 4 (`OHLCV`, trong đó `Volume` là **tick volume**)
-
-### Thông số xác minh trực tiếp từ file gốc (Day-1 Audit)
-| Hạng mục | Kết quả kiểm tra thực tế | Ghi chú kỹ thuật bắt buộc |
-| :--- | :--- | :--- |
-| **File trong archive Kaggle** | `XAU_1m_data.csv` (377.7 MB, bản cập nhật `2026-02-28`) | Archive hiện tại chỉ cung cấp khung **M1** → resample tất định **M1 → M15** (`Open=first`, `High=max`, `Low=min`, `Close=last`, `Volume=sum`, `label='left'`, `closed='left'`, không forward-fill) |
-| **Định dạng & Cột** | Dấu phân cách `,` (comma); `Date,Open,High,Low,Close,Volume` | `src/data_prep.py` tự động nhận diện dấu `,` hoặc `;` |
-| **Khoảng thời gian gốc** | `2004-06-11 07:18:00` → `2026-02-27 05:41:00` (**6,822,714** dòng M1) | Giá tăng từ `384.0` USD (2004) lên `5,192.8` USD (2026) → **100% đặc trưng & nhãn phải bất biến thang giá** |
-| **Chất lượng bản ghi gốc** | `0` giá trị null, `0` timestamp trùng, `0` lỗi OHLC/giá âm | Sắp xếp đơn điệu tăng chặt theo thời gian |
-| **Múi giờ máy chủ MT4** | **`Europe/Helsinki`** (EET/EEST = UTC+2 mùa đông / UTC+3 mùa hè) | Quy đổi sạch sang **`UTC`** (0 timestamp mơ hồ); giờ bảo trì ngày rơi vào `00:00–00:59` server time (mở cửa tuần lúc `23:00 UTC` mùa đông / `22:00 UTC` mùa hè) |
-| **Khoảng gián đoạn đáng chú ý** | Đứt dữ liệu **776.2 giờ (~32 ngày)** từ `2025-09-12 23:47` → `2025-10-15 07:59` (server time) | Gắn cờ tổng quát `is_gap_boundary` cho mọi khoảng cách `>= 45 phút` (rollover, cuối tuần, ngày lễ và outage) để **loại trừ khỏi cửa sổ nhãn tương lai `[t+1, t+H]`** |
-
-### Lát cắt nghiên cứu & Chia tập tuần tự theo thời gian (Zero Data Leakage)
-Lát cắt nghiên cứu gồm **5 năm gần nhất** (`2021-01-03 23:00 UTC` đến `2026-02-27 03:15 UTC`), tương ứng **`119,629` nến M15 hoàn chỉnh** (`11.14 MB` tại `data/processed/xauusd_clean.csv`, đã loại 1 nến cuối chưa đủ 15 phút):
-
-| Tập dữ liệu | Khoảng thời gian (UTC) | Số nến M15 | Tỷ lệ | Mục đích sử dụng |
-| :--- | :--- | ---: | ---: | :--- |
-| **`Train`** | `2021-01-03` → `2023-12-31` | 70,792 | 59.18% | Fit ngưỡng nhãn $(\tau_M, \tau_E)$, EDA & kiểm định thống kê, chọn lọc đặc trưng, Clustering, Anomaly Detection, huấn luyện mô hình & resampling |
-| **`Validation`** | `2024-01-01` → `2024-12-31` | 23,738 | 19.84% | Chọn siêu tham số, hiệu chỉnh xác suất, chọn ngưỡng quyết định $\theta^*$ theo $F_2$ và tham số hậu xử lý sự kiện |
-| **`Test` (Khóa kín)** | `2025-01-01` → `2026-02-27` | 25,099 | 20.98% | Giữ kín hoàn toàn (~13 tháng giao dịch thực sau khi trừ outage 09–10/2025); mở khóa **đúng 1 lần duy nhất** ở Ngày 7 |
-
-**Expanding-Window Temporal CV** (nằm hoàn toàn trong `Train + Val`, 4 cửa sổ kiểm chứng cân bằng mỗi cửa sổ 6 tháng):
-- `fold_1_2023H1`: Train `2021-01..2022-12` → Val `2023-01..2023-06`
-- `fold_2_2023H2`: Train `2021-01..2023-06` → Val `2023-07..2023-12`
-- `fold_3_2024H1`: Train `2021-01..2023-12` → Val `2024-01..2024-06`
-- `fold_4_2024H2`: Train `2021-01..2024-06` → Val `2024-07..2024-12`
+### Tài liệu đầu ra chính
+- **Báo cáo học thuật chuẩn Q1 (LaTeX PDF):** [`docs/report/report.pdf`](docs/report/report.pdf) (mã nguồn [`docs/report/main.tex`](docs/report/main.tex))
+- **Slide thuyết trình bảo vệ (Beamer Metropolis PDF):** [`docs/slides/slides.pdf`](docs/slides/slides.pdf) (mã nguồn [`docs/slides/slides.tex`](docs/slides/slides.tex))
+- **Demo tương tác ngoại tuyến (mở trực tiếp bằng trình duyệt):** [`demo/shock_timeline_demo.html`](demo/shock_timeline_demo.html)
+- **3 Notebook đã thực thi trọn vẹn:** [`01_eda_and_stats.ipynb`](notebooks/01_eda_and_stats.ipynb), [`02_unsupervised_mining.ipynb`](notebooks/02_unsupervised_mining.ipynb), [`03_explainability_and_errors.ipynb`](notebooks/03_explainability_and_errors.ipynb)
+- **Nhật ký nghiên cứu & Phân công:** [`docs/research_log.md`](docs/research_log.md), [`docs/task_assignment.md`](docs/task_assignment.md), [`project_spec.md`](project_spec.md)
 
 ---
 
-## 3. Quy trình Khai phá & Kiến trúc hệ thống
+## 2. Bộ dữ liệu, Nhãn chuẩn & Chia tập Không rò rỉ
 
-```text
-[Stage 1: TV1] data_prep.py       -> XAU_1m_data.csv -> UTC -> Resample M15 -> Gaps & Sessions -> xauusd_clean.csv
-                                     + 01_eda_and_stats.ipynb (Fat-tails, ACF, Session Heatmap, Mann-Whitney U + FDR)
-       │
-       ▼
-[Stage 2: TV2] labeling.py        -> Anti-tautology Forward-Window Sustained Shock [t+1, t+H] -> xauusd_labeled.csv
-               unsupervised.py    -> Shock Morphology Clustering (K-Means / HC) & Level 1 Anomaly (IForest, LOF)
-       │
-       ▼
-[Stage 3: TV3] features.py        -> 4 nhóm đặc trưng nhân quả (16–20 biến), Feature Selection (Train) & Level 0 Rule
-                                     -> features.csv
-       │
-       ▼
-[Stage 4: TV4] models.py          -> Lộ trình Cấp 0 -> Cấp 4 (Rule, Unsupervised, DT/LR, RF/LightGBM + Imbalance
-               evaluate.py           + Calibration/F2 Threshold + Event Post-Processing)
-                                     + Expanding-Window CV, Ablation, Slice, SHAP & Error Analysis -> results/
-```
+- **Nguồn Kaggle:** [`novandraanugrah/xauusd-gold-price-historical-data-2004present`](https://www.kaggle.com/datasets/novandraanugrah/xauusd-gold-price-historical-data-2004present) (`CC0-1.0`, MetaTrader 4, `XAU_1m_data.csv` gồm `6,822,714` dòng M1, dấu `,`, múi giờ `Europe/Helsinki` quy đổi sạch sang `UTC`, resample tất định `M1 → M15` không forward-fill).
+- **Xử lý khoảng gián đoạn:** Gắn cờ `is_gap_boundary` cho mọi khoảng trống `>= 45 phút` (`1,324` điểm, bao gồm khoảng đứt dữ liệu **32 ngày / 776.0 giờ** từ `2025-09-12 20:45 UTC` đến `2025-10-15 04:45 UTC`) và loại khỏi cửa sổ nhãn tương lai.
+- **Nhãn chống tự chứng minh (*Anti-Tautology*):** Cửa sổ tương lai $[t+1, t+4]$ (`H = 4` nến = 60 phút), `M_{t,4} >= 3.4738 * ATR_14(t)` ($P_{95}$ ước lượng thuần trên `Train`) và hiệu quả định hướng `E_{t,4} >= 0.50`.
 
-### Nguyên tắc bắt buộc
-- **Chống nhãn tự chứng minh (*Anti-Tautology*):** Nhãn $y_t \in \{0, 1\}$ tại thời điểm đóng nến $t$ được xác định hoàn toàn từ cửa sổ tương lai $[t+1, t+H]$ (cường độ dịch chuyển chuẩn hóa $M_{t, H} \ge \tau_M$ **và** hiệu quả định hướng $E_{t, H} \ge \tau_E$).
-- **Đặc trưng nhân quả 100%:** Mọi đặc trưng tại nến $t$ chỉ sử dụng thông tin $\le t$.
-- **Không dùng `Accuracy` làm chỉ số chính:** Đánh giá đồng thời 2 cấp độ — **Candle-level** (`PR-AUC`, `F2`, `Recall`, `Precision`, `Brier Score`) và **Event-level** (`Event Recall`, `False Alarms / Week`, `Detection Lead Time`).
-- **Tái lập tuyệt đối:** Seed cố định (`RANDOM_SEED = 42` trong `src/config.py`), mọi bảng và biểu đồ sinh tự động từ `results/metrics/`.
+| Tập dữ liệu | Khoảng thời gian (UTC) | Số nến M15 | Nến hợp lệ | Sự kiện Shock | Tỷ lệ Shock (%) | Vai trò |
+| :--- | :--- | ---: | ---: | ---: | ---: | :--- |
+| **`Train`** | `2021-01-03` → `2023-12-31` | 70,792 | 67,667 | 1,438 | 4.339% | Fit ngưỡng nhãn, EDA/Stats, Clustering, Feature Selection, Models |
+| **`Validation`** | `2024-01-01` → `2024-12-31` | 23,738 | 22,702 | 470 | 4.132% | `Val-H1`: Fit Platt/Isotonic Calibration; `Val-H2`: Tune $\theta^*$ ($F_2$) & Level 4 |
+| **`Test` (Khóa kín)** | `2025-01-01` → `2026-02-27` | 25,099 | 23,951 | 425 | 3.566% | Mở khóa **1 lần duy nhất** với tham số cố định |
 
 ---
 
-## 4. Cấu trúc Repository
+## 3. Kết quả Thực nghiệm Chính (Sinh tự động từ `results/metrics/`)
+
+### 3.1. Khám phá Hình thái Shock Không giám sát (`Train`, $n=1{,}464$ cơn cực đoan, K-Means $K=3$)
+- Lựa chọn khách quan $K = 3$ (`Silhouette = 0.3602`, `Davies–Bouldin = 1.1054`, `Calinski–Harabasz = 598.73`, đồng thuận Ward HC `DB = 1.0782`):
+  - **`C_Sharp_Sustained` (`61.61%`):** Bứt phá định hướng gọn (`Eff = 0.903`, `Reversion = 0.029`, `100%` sustained).
+  - **`C_Spike_Reversion` (`20.56%`):** Giật râu / đảo chiều mạnh (`Eff = 0.514`, `Reversion = 43.7%`, chứa toàn bộ `24.3%` ca trượt lọc sustained).
+  - **`C_Extended_Cascade` (`17.83%`):** Trượt dây chuyền rủi ro đuôi cực đại (`Range = 11.59 ATR`, `Peak = 8.13 ATR`, kéo dài `4.41` nến).
+
+### 3.2. Lộ trình Mô hình Cấp 0 → Cấp 4 (`Expanding-Window CV` & `Locked Test 2025–2026`)
+> Mọi số liệu dưới đây trích trực tiếp từ [`cv_expanding_window_summary.csv`](results/metrics/cv_expanding_window_summary.csv) và [`test_final_ladder.csv`](results/metrics/test_final_ladder.csv).
+
+| Cấp | Mô hình / Cấu hình | Expanding-Window CV `PR-AUC` (`Mean ± Std`) ↑ | Test `PR-AUC` ↑ | Test `F2` ↑ | Test `Brier` ↓ | `Event Recall` ↑ | `FA / Week` ↓ | `Lead Time` (phút) ↑ |
+| :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| 0 | Statistical Rule Baseline | `0.0597 ± 0.0105` | 0.0383 | 0.1695 | — | **73.65%** | 43.83 | 60.0 |
+| 1 | Isolation Forest (Unsup.) | `0.0544 ± 0.0071` | 0.0337 | 0.1453 | — | 71.53% | 39.64 | 60.0 |
+| 1 | Local Outlier Factor (Unsup.) | `0.0499 ± 0.0064` | 0.0353 | 0.1418 | — | 68.71% | 36.97 | 60.0 |
+| 2 | Decision Tree (Depth 4) | `0.0995 ± 0.0140` | 0.0765 | 0.2424 | 0.1894 | **73.65%** | 16.75 | 60.0 |
+| 2 | Logistic Regression | `0.1323 ± 0.0266` | 0.0812 | 0.2208 | 0.1348 | 40.47% | 16.86 | 60.0 |
+| 3 | LightGBM (`none + Platt`) | `0.1495 ± 0.0212` | 0.0912 | **0.2482** | 0.0336 | 50.59% | 17.23 | 60.0 |
+| 3 | **RF (`cost_sensitive + Platt`)** | **`0.1534 ± 0.0250`** | **0.0983** | 0.2409 | **0.0334** | 38.35% | 9.41 | 60.0 |
+| 4 | **RF Champion + EMA/Hysteresis** | **`0.1534 ± 0.0250`** | **0.0983** | 0.2200 | **0.0334** | 36.94% | **3.46** | 60.0 |
+
+### 3.3. Tóm tắt Kiểm chứng Sâu (Bootstrap, Calibration, Ablation, Slice & SHAP)
+- **Ý nghĩa thống kê (1,000 Paired Block-Bootstrap, block = 32 nến):** Champion `RF (cost_sensitive + Platt)` vượt trội có ý nghĩa thống kê trên `Test` trước Cấp 0 (`+0.0599`, $p < 0.001$), Cấp 1 IForest (`+0.0646`, $p < 0.001$), Cấp 2 DT (`+0.0218`, $p < 0.001$), Cấp 2 LogReg (`+0.0171`, $p = 0.008$) và Cấp 3 LightGBM (`+0.0070`, $p = 0.040$). Độ ổn định 5 seeds trên `Val`: `0.1381 ± 0.0013`.
+- **Hiệu chỉnh xác suất (`Val-H1 → Val-H2`):** Platt Scaling giảm **74.9%** `Brier Score` của `RF (cost_sensitive)` từ `0.15406` → `0.03866` (`ECE`: `0.2934 → 0.0076`), đạt `0.03341` trên `Test`.
+- **Hậu xử lý sự kiện Cấp 4 (EMA + Hysteresis):** Cắt giảm **63.3%** `False Alarms / Week` trên `Test` (`9.41 → 3.46`, giảm **92.1%** so với Cấp 0) trong khi bảo toàn **96.3%** `Event Recall` với thời gian cảnh báo sớm trung vị **60 phút**.
+- **Ablation & TreeSHAP:** Hai nhóm đóng góp lớn nhất là `temporal_session_context` (`-0.0399` CV PR-AUC khi bỏ) và `volatility_multiscale` (`-0.0188`), hội tụ hoàn toàn với `TreeSHAP` (`hour_sin`, `range_atr_14` $\rho = +0.98$, `atr_14_pct` $\rho = -0.90$, `hour_cos`, `vol_zscore_32` $\rho = +0.94$).
+- **Slice Analysis:** Bắt trúng cao nhất ở cụm rủi ro đuôi lớn nhất **`C_Extended_Cascade`** (**`50.0%`** L3 / **`47.1%`** L4), đạt **`72.3%`** Event Recall ở `London_NY_Overlap`, và vượt **`+79.7%`** baseline luật trên lát cắt khó *Onset Slice* (`PR-AUC = 0.1312` vs `0.073`).
+
+---
+
+## 4. Cấu trúc Repository & Phân công 4 Thành viên
+
+| Vai trò | MSSV | Họ và tên | Trụ cột phụ trách | Nhánh Git | Trạng thái |
+| :---: | :---: | :--- | :--- | :--- | :---: |
+| **TV1** *(Lead)* | `24022399` | **Đỗ Hoàng Minh** | Tiền xử lý (`M1 → M15`, UTC, gap/outage), EDA & Kiểm định thống kê | `feat/tv1-data-eda-stats` | Đã merge `main` |
+| **TV2** | `24022261` | **Vũ Thế Anh** | Nhãn Forward-Window Shock, Clustering hình thái & Level 1 Anomaly | `feat/tv2-labeling-unsupervised` | Đã merge `main` |
+| **TV3** | `24022363` | **Nguyễn Tiến Ngọc Khánh** | 4 nhóm đặc trưng nhân quả, Chọn lọc Spearman/VIF/MI & Level 0 Rule | `feat/tv3-features-rule-baseline` | Đã merge `main` |
+| **TV4** | `24022249` | **Hoàng Tuấn Anh** | Thang mô hình Cấp 2–4, CV, Calibration, Ablation, Slice, SHAP & Error Analysis | `feat/tv4-models-eval-xai` | Đã merge `main` |
 
 ```text
 xauusd-shock-mining/
-├── data/
-│   ├── raw/                             # File gốc Kaggle (bị .gitignore; tải bằng scripts/download_data.py)
-│   └── processed/                       # xauusd_clean.csv, xauusd_labeled.csv, features.csv (.gitignore)
+├── data/                # raw/ (XAU_1m_data.csv) & processed/ (.gitignore; tải bằng scripts/download_data.py)
+├── demo/                # build_demo.py & shock_timeline_demo.html (demo tương tác ngoại tuyến)
 ├── docs/
-│   ├── research_log.md                  # Nhật ký nghiên cứu, quyết định công thức & log kiểm toán mỗi ngày
-│   └── task_assignment.md               # Bảng phân công chi tiết 4 thành viên, hợp đồng dữ liệu & lịch 10 ngày
-├── notebooks/
-│   ├── 01_eda_and_stats.ipynb           # [TV1] EDA, đuôi dày, ACF, heatmap theo phiên & kiểm định thống kê
-│   ├── 02_unsupervised_mining.ipynb     # [TV2] Độ nhạy nhãn, phân cụm hình thái shock & Isolation Forest / LOF
-│   └── 03_explainability_and_errors.ipynb # [TV4] Tổng hợp Cấp 0–4, Ablation, Slice, SHAP & Error Analysis
+│   ├── report/          # Báo cáo Q1 LaTeX (main.tex, references.bib, report.pdf)
+│   ├── slides/          # Slide bảo vệ Beamer Metropolis (slides.tex, slides.pdf)
+│   ├── research_log.md  # Nhật ký thực nghiệm đầy đủ Ngày 1 -> Ngày 10
+│   └── task_assignment.md
+├── notebooks/           # 01_eda_and_stats.ipynb, 02_unsupervised_mining.ipynb, 03_explainability_and_errors.ipynb
 ├── results/
-│   ├── metrics/                         # Bảng kết quả thô (.csv / .json) sinh tự động từ mã nguồn
-│   └── figures/                         # Biểu đồ vector (.pdf) & xem trước (.png) dùng trực tiếp cho báo cáo
-├── scripts/
-│   └── download_data.py                 # Tải & giải nén tự động bộ dữ liệu Kaggle vào data/raw/
-├── src/
-│   ├── config.py                        # Seed, đường dẫn, mốc chia thời gian, CV folds & tham số dùng chung
-│   ├── data_prep.py                     # [TV1 - XONG] Tiền xử lý M1 -> M15, chuẩn hóa UTC, gắn cờ gap & phiên
-│   ├── eda_stats.py                     # [TV1 - XONG] Thống kê đuôi dày, ACF, Kruskal-Wallis, Mann-Whitney U & hình vector
-│   ├── labeling.py                      # [TV2] Gắn nhãn Forward-Window Shock & gom cụm sự kiện
-│   ├── unsupervised.py                  # [TV2] Phân cụm hình thái shock & Level 1 Anomaly Detection
-│   ├── features.py                      # [TV3] 4 nhóm đặc trưng nhân quả, chọn lọc đặc trưng & Level 0 Rule
-│   ├── models.py                        # [TV4] Mô hình Cấp 2–4, xử lý mất cân bằng, hiệu chỉnh & hậu xử lý
-│   └── evaluate.py                      # [TV4] Đánh giá 2 cấp độ, Expanding-Window CV, Ablation & xuất hình
-├── tests/                               # Unit tests kiểm chứng tiền xử lý & chống rò rỉ dữ liệu (`pytest`)
-├── demo/                                # (Tùy chọn Ngày 8–10) Giao diện mini xem lại timeline cảnh báo
-├── project_spec.md                      # Đề cương gốc chi tiết của dự án
-├── requirements.txt                     # Danh sách thư viện Python chuẩn
-└── README.md                            # Tài liệu tổng quan & hướng dẫn tái lập
+│   ├── metrics/         # Toàn bộ bảng kết quả .csv / .json sinh tự động
+│   └── figures/         # 14 biểu đồ vector .pdf (+ .png 300 DPI)
+├── scripts/             # download_data.py
+├── src/                 # config.py, data_prep.py, eda_stats.py, labeling.py, unsupervised.py,
+│                        # features.py, models.py, evaluate.py, run_experiments.py, posthoc_analysis.py
+├── tests/               # 19 unit tests (pytest) kiểm chứng toàn vẹn, 0 rò rỉ tương lai & bất biến thang giá
+└── requirements.txt
 ```
 
 ---
 
-## 5. Phân công nhóm (4 thành viên)
+## 5. Hướng dẫn Tái lập Toàn bộ Dự án (End-to-End Reproducibility)
 
-> Chi tiết nhiệm vụ từng ngày, hợp đồng đầu vào/đầu ra, quy trình Git branch và tiêu chí nghiệm thu xem tại **[`docs/task_assignment.md`](docs/task_assignment.md)**.
-
-| Vai trò | MSSV | Họ và tên | Trụ cột phụ trách | Nhánh Git | File chính sở hữu |
-| :---: | :---: | :--- | :--- | :--- | :--- |
-| **TV1** *(Lead)* | `24022399` | **Đỗ Hoàng Minh** | Tiền xử lý (`M1 → M15`, UTC, gap/outage), EDA chuyên sâu & Kiểm định thống kê (`Mann–Whitney U` + Effect Size + FDR) | `feat/tv1-data-eda-stats` | `src/config.py`, `src/data_prep.py`, `notebooks/01_eda_and_stats.ipynb` |
-| **TV2** | `24022261` | **Vũ Thế Anh** | Định nghĩa & kiểm tra độ nhạy nhãn `Forward-Window Shock`, Phân cụm hình thái Shock (`K-Means` / `HC`), Mốc không giám sát Cấp 1 (`IForest`, `LOF`) | `feat/tv2-labeling-unsupervised` | `src/labeling.py`, `src/unsupervised.py`, `notebooks/02_unsupervised_mining.ipynb` |
-| **TV3** | `24022363` | **Nguyễn Tiến Ngọc Khánh** | Kỹ thuật 4 nhóm đặc trưng nhân quả đa cửa sổ (16–20 biến bất biến thang giá), Chọn lọc đặc trưng (`Spearman/VIF/MI`) & Baseline luật Cấp 0 | `feat/tv3-features-rule-baseline` | `src/features.py` |
-| **TV4** | `24022249` | **Hoàng Tuấn Anh** | Thang mô hình Cấp 2–4 (`DT`, `LR`, `RF`, `LightGBM`), đối chứng xử lý mất cân bằng + hiệu chỉnh xác suất + hậu xử lý sự kiện, `Expanding-Window CV`, `Ablation`, `SHAP` & `Error Analysis` | `feat/tv4-models-eval-xai` | `src/models.py`, `src/evaluate.py`, `notebooks/03_explainability_and_errors.ipynb`, `results/` |
-
----
-
-## 6. Hướng dẫn cài đặt & Tái lập (Quickstart)
-
-### Bước 1: Clone repo & cài môi trường Python (khuyến nghị Python 3.12)
 ```bash
 git clone https://github.com/dohoangminh-vn/xauusd-shock-mining.git
 cd xauusd-shock-mining
 
 python -m venv .venv
-# Windows PowerShell:
-.\.venv\Scripts\Activate.ps1
-# macOS / Linux:
-# source .venv/bin/activate
-
+.\.venv\Scripts\Activate.ps1       # macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
+
+# 1. Tải dữ liệu Kaggle vào data/raw/
+python scripts/download_data.py
+
+# 2. Chạy trọn bộ pipeline tái lập (seed=42)
+python -m src.data_prep            # Stage 1 -> data/processed/xauusd_clean.csv (119,629 bars, 11.14 MB)
+python -m src.eda_stats            # Stage 1B -> results/metrics/eda_* & figures/eda_*.pdf
+python -m src.labeling             # Stage 2A -> data/processed/xauusd_labeled.csv
+python -m src.unsupervised         # Stage 2B -> K-Means/Ward/GMM morphology clusters
+python -m src.features             # Stage 3 -> data/processed/features.csv (21/23 features selected)
+python -m src.run_experiments      # Stage 4 -> 4-fold CV, Calibration, Level 4 & Locked Test
+python -m src.posthoc_analysis     # Stage 5 -> Ablation, Slice, DT Rules, TreeSHAP & Error Analysis
+python demo/build_demo.py          # Optional -> demo/shock_timeline_demo.html
+
+# 3. Chạy bộ kiểm thử đơn vị (19 tests)
+pytest tests/ -v
 ```
-
-### Bước 2: Tải dữ liệu Kaggle vào `data/raw/`
-- **Cách 1 (Khuyến nghị — dùng Kaggle API):** Đặt file `kaggle.json` tại `~/.kaggle/kaggle.json`, sau đó chạy:
-  ```bash
-  python scripts/download_data.py
-  ```
-- **Cách 2 (Thủ công):** Tải file từ [Kaggle Dataset](https://www.kaggle.com/datasets/novandraanugrah/xauusd-gold-price-historical-data-2004present) và giải nén `XAU_1m_data.csv` vào thư mục `data/raw/`.
-
-### Bước 3: Chạy tuần tự pipeline
-```bash
-python -m src.data_prep     # [TV1 - Sẵn sàng] -> data/processed/xauusd_clean.csv (119,629 nến, 11.14 MB)
-python -m src.eda_stats     # [TV1 - Sẵn sàng] -> results/metrics/eda_* & results/figures/eda_*.pdf
-pytest tests/ -v            # Chạy unit tests kiểm chứng toàn vẹn dữ liệu & 0 rò rỉ tương lai
-
-# Tiếp theo cho TV2 -> TV3 -> TV4:
-python -m src.labeling      # TV2 -> data/processed/xauusd_labeled.csv
-python -m src.features      # TV3 -> data/processed/features.csv
-# TV2 & TV4 chạy notebooks/02_unsupervised_mining.ipynb và notebooks/03_explainability_and_errors.ipynb
-```
-
----
-
-## 7. Bảng kết quả thực nghiệm (Sẽ cập nhật tự động từ `results/metrics/`)
-
-> **Lưu ý tính trung thực khoa học:** Toàn bộ chỉ số dưới đây đang để trống (`TBD`) và sẽ chỉ được điền tự động từ file kết quả chạy thực tế trong `results/metrics/` sau khi hoàn tất thực nghiệm và rà soát chống rò rỉ dữ liệu ở Ngày 7.
-
-| Cấp độ | Mô hình / Cấu hình | Expanding-Window CV `PR-AUC` (`Mean ± Std`) ↑ | Test `PR-AUC` ↑ | Test `F2` ↑ | `Event Recall` ↑ | `False Alarms / Week` ↓ | `Median Lead Time` (nến) ↑ |
-| :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| Cấp 0 | Statistical Rule Baseline | TBD | TBD | TBD | TBD | TBD | TBD |
-| Cấp 1 | Unsupervised — Isolation Forest | TBD | TBD | TBD | TBD | TBD | TBD |
-| Cấp 1 | Unsupervised — Local Outlier Factor | TBD | TBD | TBD | TBD | TBD | TBD |
-| Cấp 2 | Decision Tree (Interpretable) | TBD | TBD | TBD | TBD | TBD | TBD |
-| Cấp 2 | Logistic Regression | TBD | TBD | TBD | TBD | TBD | TBD |
-| Cấp 3 | Random Forest + Best Imbalance + $F_2$ | TBD | TBD | TBD | TBD | TBD | TBD |
-| Cấp 3 | LightGBM + Best Imbalance + Calibration + $F_2$ | TBD | TBD | TBD | TBD | TBD | TBD |
-| Cấp 4 | Best Model + Event Post-Processing | TBD | TBD | TBD | TBD | TBD | TBD |
-
----
-
-## 8. Quy ước làm việc Git trong nhóm
-1. **Không commit trực tiếp file dữ liệu lớn** (`data/raw/*`, `data/processed/*`) — đã cấu hình sẵn trong `.gitignore`.
-2. **Mỗi thành viên làm việc trên nhánh riêng** (`feat/tv1-...` → `feat/tv4-...`), mở Pull Request vào `main` kèm mô tả rõ kiểm tra đã chạy.
-3. **Mọi quyết định thay đổi tham số / công thức nhãn / ngưỡng** phải ghi lại ngày giờ và lý do trong [`docs/research_log.md`](docs/research_log.md).
-4. **Họp kiểm tra chéo chống lạm dụng AI:** Mỗi thành viên phải tự giải thích rõ đầu vào, công thức toán học và ý nghĩa kết quả phần mình phụ trách trước nhóm trước khi đưa vào báo cáo.

@@ -1,0 +1,52 @@
+{
+  "champion_vs_L0_rule": {
+    "pr_auc_model": 0.0983,
+    "pr_auc_baseline": 0.0383,
+    "delta_pr_auc": 0.0599,
+    "ci95_low": 0.0422,
+    "ci95_high": 0.0786,
+    "p_one_sided": 0.0,
+    "p_two_sided": 0.0,
+    "n_valid_bootstraps": 1000
+  },
+  "champion_vs_L1_iforest": {
+    "pr_auc_model": 0.0983,
+    "pr_auc_baseline": 0.0337,
+    "delta_pr_auc": 0.0646,
+    "ci95_low": 0.047,
+    "ci95_high": 0.0836,
+    "p_one_sided": 0.0,
+    "p_two_sided": 0.0,
+    "n_valid_bootstraps": 1000
+  },
+  "champion_vs_L2_decision_tree": {
+    "pr_auc_model": 0.0983,
+    "pr_auc_baseline": 0.0765,
+    "delta_pr_auc": 0.0218,
+    "ci95_low": 0.0107,
+    "ci95_high": 0.0362,
+    "p_one_sided": 0.0,
+    "p_two_sided": 0.0,
+    "n_valid_bootstraps": 1000
+  },
+  "champion_vs_L2_logreg": {
+    "pr_auc_model": 0.0983,
+    "pr_auc_baseline": 0.0812,
+    "delta_pr_auc": 0.0171,
+    "ci95_low": 0.0034,
+    "ci95_high": 0.0287,
+    "p_one_sided": 0.004,
+    "p_two_sided": 0.008,
+    "n_valid_bootstraps": 1000
+  },
+  "champion_vs_L3_runnerup": {
+    "pr_auc_model": 0.0983,
+    "pr_auc_baseline": 0.0912,
+    "delta_pr_auc": 0.007,
+    "ci95_low": 0.0003,
+    "ci95_high": 0.0148,
+    "p_one_sided": 0.02,
+    "p_two_sided": 0.04,
+    "n_valid_bootstraps": 1000
+  }
+}
