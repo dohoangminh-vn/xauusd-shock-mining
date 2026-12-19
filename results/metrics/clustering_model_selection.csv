@@ -1,0 +1,16 @@
+algorithm,k,silhouette,davies_bouldin,calinski_harabasz,inertia
+KMeans,2,0.3396,1.4623,518.88,6483.09
+Hierarchical_Ward,2,0.4133,1.1385,412.58,
+GMM_Full,2,0.1838,1.8255,315.4,
+KMeans,3,0.3602,1.1054,598.73,4827.39
+Hierarchical_Ward,3,0.3543,1.0782,463.1,
+GMM_Full,3,0.1879,1.6431,372.04,
+KMeans,4,0.3121,1.1439,560.38,4082.79
+Hierarchical_Ward,4,0.2044,1.2387,432.55,
+GMM_Full,4,0.1391,1.4277,339.25,
+KMeans,5,0.2557,1.1435,538.27,3548.07
+Hierarchical_Ward,5,0.1812,1.3845,410.32,
+GMM_Full,5,0.1353,2.0897,255.55,
+KMeans,6,0.255,1.0819,515.64,3173.04
+Hierarchical_Ward,6,0.1837,1.1777,392.82,
+GMM_Full,6,0.123,2.1203,218.88,

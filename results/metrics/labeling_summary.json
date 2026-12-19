@@ -1,0 +1,47 @@
+{
+  "fitted_thresholds_train_only": {
+    "horizon": 4,
+    "atr_window": 14,
+    "magnitude_quantile": 0.95,
+    "tau_m": 3.4738292982850156,
+    "tau_e": 0.5
+  },
+  "splits": {
+    "train": {
+      "total_bars": 70792,
+      "valid_label_bars": 67667,
+      "excluded_boundary_warmup_bars": 3125,
+      "extreme_move_bars": 3384,
+      "extreme_move_episodes": 1464,
+      "sustained_shock_bars": 2936,
+      "sustained_shock_rate_pct": 4.339,
+      "sustained_shock_events": 1438,
+      "median_event_duration_bars": 2.0,
+      "mean_event_duration_bars": 2.04
+    },
+    "val": {
+      "total_bars": 23738,
+      "valid_label_bars": 22702,
+      "excluded_boundary_warmup_bars": 1036,
+      "extreme_move_bars": 1086,
+      "extreme_move_episodes": 476,
+      "sustained_shock_bars": 938,
+      "sustained_shock_rate_pct": 4.132,
+      "sustained_shock_events": 470,
+      "median_event_duration_bars": 2.0,
+      "mean_event_duration_bars": 2.0
+    },
+    "test": {
+      "total_bars": 25099,
+      "valid_label_bars": 23951,
+      "excluded_boundary_warmup_bars": 1148,
+      "extreme_move_bars": 978,
+      "extreme_move_episodes": 433,
+      "sustained_shock_bars": 854,
+      "sustained_shock_rate_pct": 3.566,
+      "sustained_shock_events": 425,
+      "median_event_duration_bars": 2.0,
+      "mean_event_duration_bars": 2.01
+    }
+  }
+}

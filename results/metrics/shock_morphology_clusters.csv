@@ -1,0 +1,4 @@
+cluster_id,cluster_name,n_train,train_share_pct,n_val,n_test,train_sustained_shock_pct,mean_cum_norm_range,mean_peak_fwd_magnitude,mean_mean_efficiency,mean_wick_fraction,mean_duration_bars,mean_reversion_ratio
+1,C_Extended_Cascade,261,17.83,82,64,100.0,11.5898,8.1301,0.8147,0.4995,4.41,0.1182
+0,C_Sharp_Sustained,902,61.61,314,289,100.0,5.3762,4.2602,0.9025,0.4548,1.6962,0.0294
+2,C_Spike_Reversion,301,20.56,80,80,75.75,6.0915,4.6191,0.5135,0.4264,2.3355,0.4374
