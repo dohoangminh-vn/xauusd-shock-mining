@@ -27,12 +27,13 @@ CLEAN_COLUMN_ORDER = [
 
 
 def build_clean_m15(raw: pd.DataFrame, source_timeframe: str) -> pd.DataFrame:
-    """Pure transformation used by both the CLI and the tests."""
+    """Transform only the selected M1 Kaggle source into clean M15 bars."""
+    if source_timeframe != "M1":
+        raise ValueError("Only XAU_1m_data.csv (M1) is supported; M15/raw alternatives are disabled.")
     df, _ = enforce_ohlc_sanity(raw)
     df = localize_to_utc(df)
     df = filter_study_window(df)
-    if source_timeframe == "M1":
-        df = resample_m1_to_m15(df)
+    df = resample_m1_to_m15(df)
     df = add_gap_columns(df)
     df["session"] = assign_session(df["timestamp_utc"]).to_numpy()
     df["split"] = assign_split(df["timestamp_utc"]).to_numpy()

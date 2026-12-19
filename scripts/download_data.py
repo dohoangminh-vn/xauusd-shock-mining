@@ -19,17 +19,15 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from src.config import DATA_RAW_DIR, KAGGLE_DATASET, RAW_M1_FILENAME, RAW_M15_FILENAME
+from src.config import DATA_RAW_DIR, KAGGLE_DATASET, RAW_M1_FILENAME
 
 
 def main() -> int:
     DATA_RAW_DIR.mkdir(parents=True, exist_ok=True)
     m1_path = DATA_RAW_DIR / RAW_M1_FILENAME
-    m15_path = DATA_RAW_DIR / RAW_M15_FILENAME
 
-    if m1_path.exists() or m15_path.exists():
-        found = m1_path if m1_path.exists() else m15_path
-        print(f"[OK] Raw dataset already present: {found}")
+    if m1_path.exists():
+        print(f"[OK] Selected raw dataset already present: {m1_path}")
         return 0
 
     print(f"[INFO] Downloading {KAGGLE_DATASET} into {DATA_RAW_DIR} ...")

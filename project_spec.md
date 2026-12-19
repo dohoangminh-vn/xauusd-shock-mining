@@ -45,13 +45,14 @@ Dự án không dừng ở việc phân lớp nhị phân đơn thuần, mà xâ
 ### Nguồn dữ liệu đã chốt
 - **Dataset (Kaggle):** `novandraanugrah/xauusd-gold-price-historical-data-2004present`
   - Đường dẫn: https://www.kaggle.com/datasets/novandraanugrah/xauusd-gold-price-historical-data-2004present
-- **Khung thời gian sử dụng:** **M15** (15 phút), định dạng `OHLCV` (`Date`, `Open`, `High`, `Low`, `Close`, `Volume`).
+- **Nguồn raw duy nhất:** `XAU_1m_data.csv` (M1), định dạng `OHLCV` (`Date`, `Open`, `High`, `Low`, `Close`, `Volume`). Không đọc nguồn hoặc file raw thay thế.
+- **Khung nghiên cứu:** **M15**; pipeline luôn chuyển file M1 này sang M15 bằng OHLCV resampling, không forward-fill.
 - **Lát cắt thời gian:** Lọc lấy **4–5 năm gần nhất** có trong file (chốt chính xác mốc ngày sau khi kiểm tra file gốc ở Ngày 1) để đảm bảo cấu trúc thị trường cập nhật nhưng vẫn đủ nhiều chế độ biến động để kiểm chứng theo thời gian.
 
 ### 4 lưu ý đặc thù của bộ dữ liệu (bắt buộc xử lý & trình bày trong báo cáo)
-1. **Định dạng phân cách CSV:** File thường dùng dấu chấm phẩy `;` (`pd.read_csv(..., sep=";")`; kiểm tra trực tiếp 5 dòng đầu khi tải về).
+1. **Định dạng phân cách CSV:** File đã chọn dùng dấu phẩy `,`, với các cột `Date,Open,High,Low,Close,Volume`; loader tự nhận diện dấu phân cách.
 2. **Bất biến thang giá (Scale-Invariance):** Giá vàng tăng mạnh qua các năm; **tuyệt đối không dùng chênh lệch giá tuyệt đối (USD)** để định nghĩa nhãn hay tạo đặc trưng. Mọi phép đo phải ở dạng tương đối (`%`, `log-return`, hoặc chuẩn hóa theo `ATR` / độ lệch chuẩn trượt).
-3. **Bản chất cột `Volume`:** Vì XAUUSD là thị trường OTC/Forex, cột `Volume` là **tick volume** (số lần cập nhật báo giá trong 15 phút, phản ánh cường độ hoạt động thị trường), không phải tổng khối lượng vàng giao dịch tập trung.
+3. **Bản chất cột `Volume`:** Vì XAUUSD là thị trường OTC/Forex, cột `Volume` trong dữ liệu M1 là **tick volume**. Khi resample, volume của 15 phút là tổng tick volume của các phút trong khoảng đó, không phải tổng khối lượng vàng giao dịch tập trung.
 4. **Múi giờ & Ranh giới nghỉ cuối tuần:** Xác định chính xác múi giờ của cột `Date` trước khi gắn nhãn phiên giao dịch (Á / Âu / Mỹ), đồng thời đánh dấu ranh giới nghỉ cuối tuần (Thứ 6 – Thứ 2) để không tính nhầm gap mở cửa đầu tuần thành biến động nội phiên.
 
 ### Định nghĩa nhãn Shock chống lỗi "tự chứng minh" (Anti-Tautology Forward-Window Labeling)
@@ -207,7 +208,7 @@ xauusd-shock-mining/
 | **TV4** | **Mô hình mất cân bằng, Đánh giá 2 cấp độ & Giải thích:** Chạy thang mô hình Cấp 2–4 (`Decision Tree`, `Logistic Regression`, `RF`, `LightGBM`), đối chứng xử lý mất cân bằng + hiệu chỉnh xác suất + hậu xử lý sự kiện; chạy Expanding-Window CV, đánh giá 1 lần trên `Test`, Ablation, SHAP và Error Analysis. | `models.py`, `evaluate.py`, `03_explainability_and_errors.ipynb`, thư mục `results/` |
 
 ### Lộ trình 10 ngày (Ưu tiên lõi nghiên cứu trước – Demo sau)
-- **Ngày 1–2 (Nền móng & Chốt nhãn):** Tải và kiểm tra file M15, làm sạch dữ liệu & chốt mốc chia thời gian (`TV1`); thiết kế, kiểm tra phân phối nhãn `Forward-Window Shock` trên `Train/Val` và chốt công thức chung toàn nhóm (`TV2`).
+- **Ngày 1–2 (Nền móng & Chốt nhãn):** Tải và kiểm tra `XAU_1m_data.csv` (nguồn raw duy nhất), resample sang M15, làm sạch dữ liệu & chốt mốc chia thời gian (`TV1`); thiết kế, kiểm tra phân phối nhãn `Forward-Window Shock` trên `Train/Val` và chốt công thức chung toàn nhóm (`TV2`).
 - **Ngày 3–4 (EDA, Khai phá không giám sát & Đặc trưng):** Hoàn tất EDA + kiểm định thống kê (`TV1`); chạy Clustering hình thái shock + `Isolation Forest` / `LOF` (`TV2`); hoàn thiện 4 nhóm đặc trưng nhân quả + chọn lọc đặc trưng + Rule Baseline (`TV3`); dựng bộ chấm điểm 2 cấp độ + khung Expanding-Window CV (`TV4`).
 - **Ngày 5–6 (Lộ trình mô hình & Cải tiến):** Huấn luyện Cấp 2–4 trên `Train/Val`, chạy thí nghiệm đối chứng xử lý mất cân bằng, tối ưu ngưỡng $F_2$ và lọc hậu xử lý cấp sự kiện (`TV4` phối hợp `TV2` đối chiếu với kết quả không giám sát).
 - **Ngày 7 (Rà soát rò rỉ, Chấm `Test`, Ablation & Error Analysis):** Cả nhóm kiểm tra chéo chống data leakage; mở khóa tập `Test` đánh giá đúng 1 lần; chạy **Ablation Study**, **Slice Analysis**, **SHAP** và phân tích 3–5 ca lỗi điển hình.
@@ -222,8 +223,8 @@ xauusd-shock-mining/
 
 ## 8. Checklist khởi động Ngày 1 (Làm ngay sau khi họp nhóm)
 - [ ] Chuẩn hóa repo GitHub theo cấu trúc thư mục ở Mục 6 và tạo `src/config.py` dùng chung.
-- [ ] Tải file khung **M15** từ Kaggle (`novandraanugrah/xauusd-gold-price-historical-data-2004present`) vào `data/raw/`.
-- [ ] Kiểm tra 5 thông tin nền của file M15 trước khi code:
+- [ ] Tải đúng file **`XAU_1m_data.csv` (M1)** từ Kaggle (`novandraanugrah/xauusd-gold-price-historical-data-2004present`) vào `data/raw/`; đây là nguồn raw duy nhất.
+- [ ] Kiểm tra 5 thông tin nền của file M1 trước khi code:
   1. Dấu phân cách (`;` hay `,`) và tên cột chính xác.
   2. Mốc thời gian đầu tiên và cuối cùng thực tế trong file.
   3. Tổng số dòng, số dòng trùng timestamp và phân bố khoảng thiếu nến.

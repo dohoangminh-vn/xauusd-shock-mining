@@ -1,0 +1,12 @@
+{
+  "n_rows": 6822714,
+  "first_timestamp": "2004-06-11 07:18:00",
+  "last_timestamp": "2026-02-27 05:41:00",
+  "n_null": 0,
+  "n_duplicate_timestamps": 0,
+  "n_high_below_body": 0,
+  "n_low_above_body": 0,
+  "n_nonpositive_price": 0,
+  "n_negative_volume": 0,
+  "is_monotonic_increasing": true
+}

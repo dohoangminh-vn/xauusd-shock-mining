@@ -1,0 +1,25 @@
+{
+  "stage": "label",
+  "finished_at_utc": "2026-12-19T12:10:05+00:00",
+  "git_revision": "2fb0e3d-dirty",
+  "random_seed": 42,
+  "python": "3.13.5",
+  "pandas": "3.1.0",
+  "numpy": "2.5.4",
+  "sklearn": "1.9.1",
+  "thresholds": {
+    "horizon": 4,
+    "atr_window": 14,
+    "magnitude_mode": "close",
+    "magnitude_quantile": 0.95,
+    "tau_m": 3.4738292982864984,
+    "tau_e": 0.5,
+    "fitted_on": "train",
+    "n_fit_rows": 67667
+  },
+  "positive_rate": {
+    "test": 0.0357,
+    "train": 0.0434,
+    "val": 0.0413
+  }
+}

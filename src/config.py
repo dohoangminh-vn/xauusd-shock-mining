@@ -63,7 +63,6 @@ MODEL_SCORES_PATH: Path = DATA_INTERIM_DIR / "model_scores.csv"
 KAGGLE_DATASET: str = "novandraanugrah/xauusd-gold-price-historical-data-2004present"
 KAGGLE_URL: str = f"https://www.kaggle.com/datasets/{KAGGLE_DATASET}"
 RAW_M1_FILENAME: str = "XAU_1m_data.csv"
-RAW_M15_FILENAME: str = "XAU_15m_data.csv"   # optional fallback if a pre-resampled file is supplied
 RAW_COLUMNS: Tuple[str, ...] = ("Date", "Open", "High", "Low", "Close", "Volume")
 RAW_TIMEZONE: str = "Europe/Helsinki"        # MT4 server time (EET/EEST = UTC+2/+3)
 TARGET_TIMEZONE: str = "UTC"

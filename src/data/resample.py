@@ -50,7 +50,7 @@ def resample_m1_to_m15(df_m1: pd.DataFrame, rule: str = RESAMPLE_RULE) -> pd.Dat
 
     Acceptance: ``tests/test_tv1_data.py::test_resample_m1_to_m15_ohlcv_and_no_ffill``.
     """
-    work = df.set_index("timestamp_utc").sort_index()
+    work = df_m1.set_index("timestamp_utc").sort_index()
     grouped = work.resample(rule, label="left", closed="left")
     out = grouped.agg({"open": "first", "high": "max", "low": "min", "close": "last", "volume": "sum"})
     out["n_m1_bars"] = grouped["close"].count()

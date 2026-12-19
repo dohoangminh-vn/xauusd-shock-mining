@@ -3,6 +3,8 @@
 > Phiên bản thực thi được của tài liệu này nằm ở [`src/utils/schemas.py`](../src/utils/schemas.py). Nếu hai nơi lệch nhau, **code là chuẩn** — sửa cả hai trong cùng một PR.
 > Luôn đọc file processed bằng `src.utils.io.load_clean / load_labeled / load_features` (CSV làm mất dtype múi giờ và bool).
 
+Nguồn đầu vào raw duy nhất: `data/raw/XAU_1m_data.csv` từ dataset Kaggle đã chốt. Pipeline không đọc file M15 hoặc nguồn giá thay thế; nó resample M1 sang M15. Dữ liệu giả lập chỉ dùng cho kiểm thử/phát triển.
+
 ---
 
 ## 1. `data/processed/xauusd_clean.csv` — TV1 bàn giao

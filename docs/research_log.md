@@ -3,7 +3,8 @@
 ## 2026-12-19 — Tiếp tục triển khai pipeline sau tái cấu trúc
 - Hoàn thiện các hàm tiền xử lý / EDA TV1, nhãn cốt lõi TV2 và toàn bộ builder + chọn lọc + baseline đặc trưng TV3 theo hợp đồng hiện có.
 - Chốt cách tính ATR qua gap: True Range tại nến đầu segment chỉ dùng `high-low`; rolling ATR tiếp tục dùng các True Range hợp lệ trước đó thay vì khởi động lại warm-up sau mỗi rollover. Lý do: tránh đánh mất nhiều nến đầu mỗi ngày; gap lớn không còn làm ATR phình do close cũ.
-- Chưa chạy nghiệm thu số liệu thực vì chưa có dữ liệu raw trong workspace; các hàm còn lại được liệt kê bởi `python scripts/todo_report.py`.
+- Chốt `XAU_1m_data.csv` là nguồn raw duy nhất; loader từ chối nguồn/file M15 thay thế và stage `data` luôn resample M1 sang M15. Dữ liệu giả lập chỉ phục vụ kiểm thử/phát triển.
+- Sau khi đặt file raw vào workspace, đã chạy thành công ba stage `data`, `label`, `features`. Kiểm tra cú pháp (`compileall`) và whitespace đã thực hiện; chưa chạy bộ test nghiệm thu.
 
 Mọi quyết định về dữ liệu, công thức nhãn, siêu tham số, phát hiện bất thường và kết quả chạy thực nghiệm đều phải ghi nhận có mốc thời gian tại đây để đảm bảo minh bạch và tái lập hoàn toàn.
 

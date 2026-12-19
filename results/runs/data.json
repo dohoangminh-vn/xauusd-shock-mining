@@ -1,0 +1,17 @@
+{
+  "stage": "data",
+  "finished_at_utc": "2026-12-19T12:09:51+00:00",
+  "git_revision": "2fb0e3d-dirty",
+  "random_seed": 42,
+  "python": "3.13.5",
+  "pandas": "3.1.0",
+  "numpy": "2.5.4",
+  "sklearn": "1.9.1",
+  "source": "XAU_1m_data.csv",
+  "rows": 119630,
+  "split_counts": {
+    "train": 70792,
+    "test": 25100,
+    "val": 23738
+  }
+}

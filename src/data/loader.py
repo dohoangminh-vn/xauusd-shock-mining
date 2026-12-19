@@ -7,7 +7,7 @@ from typing import Tuple
 
 import pandas as pd
 
-from src.config import DATA_RAW_DIR, RAW_COLUMNS, RAW_M1_FILENAME, RAW_M15_FILENAME
+from src.config import DATA_RAW_DIR, RAW_COLUMNS, RAW_M1_FILENAME
 
 
 def detect_csv_delimiter(csv_path: Path) -> str:
@@ -18,13 +18,13 @@ def detect_csv_delimiter(csv_path: Path) -> str:
 
 
 def find_raw_file(raw_dir: Path = DATA_RAW_DIR) -> Tuple[Path, str]:
-    """Return ``(path, timeframe)`` preferring the M15 file, else the M1 file (implemented)."""
-    for name, tf in ((RAW_M15_FILENAME, "M15"), (RAW_M1_FILENAME, "M1")):
-        path = Path(raw_dir) / name
-        if path.exists():
-            return path, tf
+    """Return the sole supported raw source: Kaggle's ``XAU_1m_data.csv``."""
+    path = Path(raw_dir) / RAW_M1_FILENAME
+    if path.exists():
+        return path, "M1"
     raise FileNotFoundError(
-        f"No {RAW_M15_FILENAME} or {RAW_M1_FILENAME} in {raw_dir}. Run: python scripts/download_data.py"
+        f"Required dataset {RAW_M1_FILENAME} not found in {raw_dir}. "
+        "Download the selected Kaggle dataset and place this file in data/raw/."
     )
 
 

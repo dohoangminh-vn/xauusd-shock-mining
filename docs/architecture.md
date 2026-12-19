@@ -71,6 +71,8 @@ results/metrics/cv_expanding_window_results.csv                   │
 results/metrics/test_final_ladder.csv  ──► notebooks ──► results/figures/*.pdf ──► báo cáo / README
 ```
 
+Nguồn dữ liệu raw duy nhất được pipeline chấp nhận là `data/raw/XAU_1m_data.csv`. Stage `data` luôn resample M1 này thành M15; các hàm `make_synthetic_*` chỉ dành cho kiểm thử/phát triển và không được dùng để tạo kết quả nghiên cứu.
+
 Mỗi stage ghi `results/runs/<stage>.json` (git revision, seed, phiên bản thư viện, số dòng, ngưỡng đã fit) để truy vết số liệu trong báo cáo.
 
 ---
